@@ -10,6 +10,7 @@ import {
 	EmbedBuilder,
 	escapeMarkdown,
 	MessageFlags,
+	PermissionFlagsBits,
 } from "discord.js";
 import type { GuildSettings, Store } from "../db/store.ts";
 import { type Catalog, catalogs, type Language } from "../i18n/index.ts";
@@ -77,6 +78,11 @@ export async function serverSettings(interaction: Command, store: Store) {
 	if (maxLength !== null) patch.maxLength = maxLength;
 
 	const changed = Object.keys(patch).length > 0;
+	// Anyone may look; changing takes Manage Server.
+	if (changed && !interaction.memberPermissions.has(PermissionFlagsBits.ManageGuild)) {
+		const tr = catalogs[store.guildSettings(interaction.guildId).language].settings;
+		return void (await interaction.reply({ content: tr.noPermission, ...ephemeral }));
+	}
 	const settings = changed
 		? store.updateGuildSettings(interaction.guildId, patch)
 		: store.guildSettings(interaction.guildId);

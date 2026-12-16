@@ -26,6 +26,7 @@ export const en: Catalog = {
 		maxLength: "Max length",
 		on: "On",
 		off: "Off",
+		noPermission: "Changing settings requires the Manage Server permission.",
 	},
 	dict: {
 		added: "Word added",

@@ -25,12 +25,13 @@ const buttonsOf = (reply: Reply | undefined) =>
 	);
 
 /** Just enough of a slash-command interaction for the handlers, recording what they reply. */
-function interaction(options: Record<string, string | number | boolean>, subcommand?: string) {
+function interaction(options: Record<string, string | number | boolean>, subcommand?: string, manager = true) {
 	const replies: Reply[] = [];
 	const get = (name: string) => options[name] ?? null;
 	const fake = {
 		guildId: GUILD,
 		user: { id: USER },
+		memberPermissions: { has: () => manager },
 		options: {
 			getString: get,
 			getInteger: get,
@@ -145,6 +146,18 @@ describe("/settings", () => {
 			announceVoiceState: true,
 			maxLength: 50,
 		});
+	});
+
+	test("lets anyone look, but only Manage Server change anything", async () => {
+		const store = openStore(":memory:");
+		const view = interaction({}, undefined, false);
+		await serverSettings(view.command, store);
+		expect(embedOf(view.replies[0]).title).toBe(ja.settings.title);
+
+		const change = interaction({ language: "en" }, undefined, false);
+		await serverSettings(change.command, store);
+		expect(change.replies[0]).toEqual({ content: ja.settings.noPermission, flags: expect.any(Number) });
+		expect(store.guildSettings(GUILD).language).toBe("ja");
 	});
 });
 

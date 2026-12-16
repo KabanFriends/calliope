@@ -1,6 +1,5 @@
 import {
 	ChannelType,
-	PermissionFlagsBits,
 	type RESTPostAPIChatInputApplicationCommandsJSONBody,
 	SlashCommandBuilder,
 	type SlashCommandStringOption,
@@ -115,7 +114,6 @@ export const COMMANDS: RESTPostAPIChatInputApplicationCommandsJSONBody[] = [
 		.setDescription("Show or change how this server is read aloud")
 		.setDescriptionLocalizations({ ja: "このサーバーの読み上げ設定を表示または変更します" })
 		.setContexts(0)
-		.setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
 		.addStringOption((o) =>
 			o
 				.setName("language")

@@ -25,6 +25,7 @@ export const ja = {
 		maxLength: "最大文字数",
 		on: "オン",
 		off: "オフ",
+		noPermission: "設定を変更するには「サーバー管理」の権限が必要です。",
 	},
 	dict: {
 		added: "単語を登録しました",

@@ -1,13 +1,23 @@
 import { dlopen, FFIType, toArrayBuffer } from "bun:ffi";
+import { existsSync } from "node:fs";
 import { cstr, pointer } from "../../native/ffi.ts";
 
+/** Every preset any supported SDK version ships (1.7.1 lacks f3). What is installed comes from `installedPresets`. */
 export const AQUESTALK_PRESETS = ["f1", "f2", "f3", "m1", "m2", "r1", "jgr", "imd1", "dvd"] as const;
 export type AquesTalkPreset = (typeof AQUESTALK_PRESETS)[number];
 
-/** Error codes from aqtk1_lnx_man.pdf. 200–204 mean the input was too long for one call. */
+/** The presets present under `lib64Dir`, in `AQUESTALK_PRESETS` order. */
+export function installedPresets(lib64Dir: string): AquesTalkPreset[] {
+	return AQUESTALK_PRESETS.filter((preset) => existsSync(`${lib64Dir}/${preset}/libAquesTalk.so`));
+}
+
+/** Error codes from the SDK manuals (1.7.1 prog_guide_linux.pdf, 2.0 aqtk1_lnx_man.pdf). 200–204 mean too long. */
 const ERRORS: Record<number, string> = {
 	100: "other error",
 	101: "out of memory",
+	102: "undefined reading symbol",
+	103: "negative prosody duration",
+	104: "internal error (undefined delimiter)",
 	105: "undefined reading symbol",
 	106: "invalid tag",
 	107: "tag too long or missing '>'",
@@ -17,6 +27,7 @@ const ERRORS: Record<number, string> = {
 	202: "input too long",
 	203: "out of heap memory",
 	204: "input too long",
+	205: "license key missing or invalid",
 };
 
 export class AquesTalkError extends Error {
@@ -34,8 +45,9 @@ export class AquesTalkError extends Error {
 const SYMBOLS = {
 	AquesTalk_Synthe_Utf8: { args: [FFIType.ptr, FFIType.i32, FFIType.ptr], returns: FFIType.ptr },
 	AquesTalk_FreeWave: { args: [FFIType.ptr], returns: FFIType.void },
-	AquesTalk_SetDevKey: { args: [FFIType.ptr], returns: FFIType.i32 },
 } as const;
+/** Only in SDK 2.0+, so it is bound separately and only when a key is configured. */
+const DEV_KEY_SYMBOLS = { AquesTalk_SetDevKey: { args: [FFIType.ptr], returns: FFIType.i32 } } as const;
 
 type Library = ReturnType<typeof dlopen<typeof SYMBOLS>>;
 
@@ -54,12 +66,15 @@ export function openAquesTalk(lib64Dir: string, devKey?: string): AquesTalk {
 	const load = (preset: AquesTalkPreset) => {
 		let library = libraries.get(preset);
 		if (!library) {
-			library = dlopen(`${lib64Dir}/${preset}/libAquesTalk.so`, SYMBOLS);
-			// Must precede the library's first synthesis. A wrong key may still return 0 (by design), so the result
-			// only catches obvious mistakes.
-			if (devKey && library.symbols.AquesTalk_SetDevKey(cstr(devKey)) !== 0) {
-				library.close();
-				throw new Error(`AquesTalk rejected the dev key for preset ${preset}`);
+			const path = `${lib64Dir}/${preset}/libAquesTalk.so`;
+			library = dlopen(path, SYMBOLS);
+			if (devKey) {
+				try {
+					setDevKey(path, devKey);
+				} catch (error) {
+					library.close();
+					throw new Error(`AquesTalk dev key for preset ${preset}: ${(error as Error).message}`);
+				}
 			}
 			libraries.set(preset, library);
 		}
@@ -84,4 +99,23 @@ export function openAquesTalk(lib64Dir: string, devKey?: string): AquesTalk {
 			libraries.clear();
 		},
 	};
+}
+
+/**
+ * Must precede the library's first synthesis. Opening the same path again yields the same loaded library, so the key
+ * applies to the instance that synthesizes. A wrong key may still return 0 (by design), so the result only catches
+ * obvious mistakes.
+ */
+function setDevKey(path: string, key: string) {
+	let handle: ReturnType<typeof dlopen<typeof DEV_KEY_SYMBOLS>>;
+	try {
+		handle = dlopen(path, DEV_KEY_SYMBOLS);
+	} catch {
+		throw new Error("this SDK version has no AquesTalk_SetDevKey (added in 2.0); unset AQUESTALK_DEV_KEY");
+	}
+	try {
+		if (handle.symbols.AquesTalk_SetDevKey(cstr(key)) !== 0) throw new Error("key rejected");
+	} finally {
+		handle.close();
+	}
 }

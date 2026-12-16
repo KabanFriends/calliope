@@ -33,12 +33,13 @@ describe("VOICEVOX kana", () => {
 });
 
 describe("engine-specific moras", () => {
-	const s: Sentence = { question: false, phrases: [{ moras: ["ゔぁ", "くぉ"], accent: 1, pauseAfter: false }] };
-	test("AquesTalk1 has くぉ but no ゔ", () => {
-		expect(toAquesTalkNotation(s)).toBe("ば'くぉ。");
+	// Holds for AquesTalk1 1.7.1 and 2.0 alike.
+	const s: Sentence = { question: false, phrases: [{ moras: ["ゔぁ", "を"], accent: 1, pauseAfter: false }] };
+	test("AquesTalk1 has を but no ゔ", () => {
+		expect(toAquesTalkNotation(s)).toBe("ば'を。");
 	});
-	test("VOICEVOX has ゔ but no くぉ", () => {
-		expect(toVoicevoxKana(s)).toBe("ヴァ'クオ");
+	test("VOICEVOX has ゔ but no を", () => {
+		expect(toVoicevoxKana(s)).toBe("ヴァ'オ");
 	});
 	test("ゐ becomes い in both", () => {
 		const archaic: Sentence = { question: true, phrases: [{ moras: ["ゐ"], accent: 0, pauseAfter: false }] };

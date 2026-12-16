@@ -1,6 +1,7 @@
 import type { Config } from "../config.ts";
 import type { FromWorker, ToWorker, WorkerInit } from "./protocol.ts";
 import type { Provider, Voice, VoiceOption } from "./voice.ts";
+import { voiceKey } from "./voice-options.ts";
 
 type Listener = { audio(pcm: Int16Array): void; error(message: string): void; done(): void };
 
@@ -121,10 +122,8 @@ export class Speech {
 	isInstalled(voice: Voice): boolean {
 		const worker = this.workers.get(voice.provider);
 		if (!worker) return false;
-		return (
-			voice.provider === "aquestalk" ||
-			worker.voices.some((o) => o.provider === "voicevox" && o.styleId === voice.styleId)
-		);
+		// A stored preset or style may have been uninstalled (SDK 1.7.1 has no f3, for one).
+		return worker.voices.some((o) => voiceKey(o) === voiceKey(voice));
 	}
 
 	speak(text: string, voice: Voice, signal?: AbortSignal): AsyncIterable<Int16Array> {

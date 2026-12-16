@@ -45,7 +45,7 @@ async function write(path: string, engine: string, moras: string[]) {
 	);
 	console.log(`${engine}: ${moras.length} of ${candidates.length} candidates`);
 }
-await write("src/providers/aquestalk/moras.generated.ts", "AquesTalk1 2.0", aq);
+await write("src/providers/aquestalk/moras.generated.ts", "AquesTalk1 (the SDK in vendor/aqtk1_lnx)", aq);
 await write("src/providers/voicevox/moras.generated.ts", "VOICEVOX CORE 0.17.1", vx);
 console.log("AquesTalk only:", aq.filter((m) => !vx.includes(m)).join(" "));
 console.log("VOICEVOX only:", vx.filter((m) => !aq.includes(m)).join(" "));

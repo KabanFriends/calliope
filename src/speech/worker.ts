@@ -3,7 +3,12 @@
 import { parseWav, toDiscordPcm } from "../audio/pcm.ts";
 import { buildSentences, type Sentence } from "../pronunciation/accent-phrase.ts";
 import { type Mecari, openMecari } from "../pronunciation/mecari.ts";
-import { AQUESTALK_PRESETS, AquesTalkError, openAquesTalk } from "../providers/aquestalk/library.ts";
+import {
+	AquesTalkError,
+	type AquesTalkPreset,
+	installedPresets,
+	openAquesTalk,
+} from "../providers/aquestalk/library.ts";
 import { toAquesTalkNotation } from "../providers/aquestalk/notation.ts";
 import { openVoicevox } from "../providers/voicevox/core.ts";
 import { toVoicevoxKana } from "../providers/voicevox/notation.ts";
@@ -21,7 +26,7 @@ type Engine = {
 
 function aquestalkEngine(config: Extract<WorkerInit, { provider: "aquestalk" }>["aquestalk"]): Engine {
 	const aquestalk = openAquesTalk(config.lib64Dir, config.devKey);
-	const synthesize = (sentence: Sentence, preset: (typeof AQUESTALK_PRESETS)[number], speed: number): Uint8Array[] => {
+	const synthesize = (sentence: Sentence, preset: AquesTalkPreset, speed: number): Uint8Array[] => {
 		const koe = toAquesTalkNotation(sentence);
 		if (koe === undefined) return [];
 		try {
@@ -37,7 +42,7 @@ function aquestalkEngine(config: Extract<WorkerInit, { provider: "aquestalk" }>[
 		}
 	};
 	return {
-		voices: AQUESTALK_PRESETS.map((preset) => ({ provider: "aquestalk", preset })),
+		voices: installedPresets(config.lib64Dir).map((preset) => ({ provider: "aquestalk", preset })),
 		detail: config.devKey ? "dev key set" : "evaluation mode",
 		synthesize(sentence, voice) {
 			if (voice.provider !== "aquestalk") throw new Error(`AquesTalk worker got a ${voice.provider} voice`);

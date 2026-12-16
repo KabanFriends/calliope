@@ -65,7 +65,7 @@ Pure-TS tests (text normalization, dictionary matching, kana rendering) must run
 - Join and leave confirmations are **embeds** and **not ephemeral** (everyone in the channel sees them).
 - **Don't read a message at all**: start it with `;`. Such messages are never queued.
 - **Skip**: run `/skip`, send a message that is exactly `s`, or react with ⏩ (fast forward) to the message currently being read. All three do the same thing: they stop the current message **and drop every queued message**.
-- **`/setvoice voice:`**: sets the caller's own voice (global across servers). The option autocompletes from every installed voice (label 「ずんだもん（ノーマル）」, value `voicevox:3` / `aquestalk:f1`); search ignores width, case and kana type, and an empty query lists the current voice first. Settings of the same provider (speed, pitch, …) carry over; switching provider resets them. The reply is ephemeral.
+- **`/setvoice voice:`**: sets the caller's own voice (global across servers). The option autocompletes from every installed voice (label 「ずんだもん（ノーマル）」, value `voicevox:3` / `aquestalk:f1`); search ignores width, case and kana type, the current voice is marked ✅ and listed first when nothing is typed. Settings of the same provider (speed, pitch, …) carry over; switching provider resets them. The reply is ephemeral.
 - On connecting, the bot says 「接続しました」 in its own voice (ずんだもん ノーマル, or AquesTalk1 f1 without VOICEVOX).
 - `;`, `s` and the ⏩ reaction get **no response** from the bot. They act silently. `/skip` must still answer its interaction, because Discord shows "This interaction failed" otherwise.
 

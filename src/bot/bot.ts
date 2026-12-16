@@ -28,6 +28,8 @@ import { GuildSession } from "./session.ts";
 const SKIP_MESSAGE = "s";
 const SKIP_REACTION = "⏩";
 const IGNORE_PREFIX = ";";
+/** Prefixed to the current voice in /setvoice suggestions. */
+const CURRENT_MARK = "✅";
 /** Discord's limit on autocomplete suggestions. */
 const MAX_CHOICES = 25;
 /** ずんだもん ノーマル. */
@@ -156,16 +158,25 @@ export async function startBot(config: Config, store: Store, speech: Speech): Pr
 		}
 	}
 
-	/** Suggests voices for /setvoice; with an empty query, the user's current voice comes first. */
+	/**
+	 * Suggests voices for /setvoice. The user's current voice is marked ✅ wherever it appears, and comes first when
+	 * nothing is typed yet.
+	 */
 	async function onAutocomplete(interaction: AutocompleteInteraction) {
 		const query = interaction.options.getFocused();
 		const current = store.voice(interaction.user.id);
-		const currentOption = current && !query ? optionOf(speech.voices, current) : undefined;
+		const currentOption = current ? optionOf(speech.voices, current) : undefined;
 		const matches = searchVoices(speech.voices, query, MAX_CHOICES);
-		const ordered = currentOption
-			? [currentOption, ...matches.filter((o) => o !== currentOption)].slice(0, MAX_CHOICES)
-			: matches;
-		await interaction.respond(ordered.map((o) => ({ name: voiceLabel(o), value: voiceKey(o) })));
+		const ordered =
+			currentOption && !query
+				? [currentOption, ...matches.filter((o) => o !== currentOption)].slice(0, MAX_CHOICES)
+				: matches;
+		await interaction.respond(
+			ordered.map((o) => ({
+				name: o === currentOption ? `${CURRENT_MARK} ${voiceLabel(o)}` : voiceLabel(o),
+				value: voiceKey(o),
+			})),
+		);
 	}
 
 	function onMessage(message: Message) {

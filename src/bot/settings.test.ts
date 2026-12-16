@@ -1,14 +1,27 @@
 import { describe, expect, test } from "bun:test";
-import type { ChatInputCommandInteraction } from "discord.js";
+import type { ButtonInteraction, ChatInputCommandInteraction } from "discord.js";
 import { openStore } from "../db/store.ts";
 import { catalogs } from "../i18n/index.ts";
 import { defaultVoice, type VoiceOption } from "../speech/voice.ts";
-import { dictionary, serverSettings, voiceSettings } from "./settings.ts";
+import { DICT_PAGE_BUTTON, dictionary, dictionaryPageButton, serverSettings, voiceSettings } from "./settings.ts";
 
 const GUILD = "g1";
 const USER = "u1";
 
-type Reply = { content?: string; embeds?: { toJSON(): unknown }[]; flags?: number };
+type Reply = {
+	content?: string;
+	embeds?: { toJSON(): unknown }[];
+	components?: { toJSON(): unknown }[];
+	flags?: number;
+};
+
+/** The page buttons of a reply as [custom ID, disabled] pairs. */
+const buttonsOf = (reply: Reply | undefined) =>
+	(reply?.components ?? []).flatMap((row) =>
+		(row.toJSON() as { components: { custom_id: string; disabled?: boolean }[] }).components.map(
+			(b) => [b.custom_id, b.disabled ?? false] as const,
+		),
+	);
 
 /** Just enough of a slash-command interaction for the handlers, recording what they reply. */
 function interaction(options: Record<string, string | number | boolean>, subcommand?: string) {
@@ -80,6 +93,32 @@ describe("/dict", () => {
 		const page = embedOf(await run(store, "list", { page: 9 }));
 		expect(page.description?.split("\n")).toHaveLength(5);
 		expect(page.description?.startsWith("`21.`")).toBe(true);
+	});
+
+	test("shows ◀ ▶ buttons only with several pages, and they turn the page in place", async () => {
+		const store = openStore(":memory:");
+		for (let i = 0; i < 20; i++) store.putDictionaryEntry(GUILD, `w${i}`, "ア");
+		expect(buttonsOf(await run(store, "list", {}))).toEqual([]);
+
+		for (let i = 20; i < 45; i++) store.putDictionaryEntry(GUILD, `w${i}`, "ア");
+		const first = await run(store, "list", {});
+		expect(buttonsOf(first)).toEqual([
+			[`${DICT_PAGE_BUTTON}0`, true],
+			[`${DICT_PAGE_BUTTON}2`, false],
+		]);
+
+		const updates: Reply[] = [];
+		const click = {
+			guildId: GUILD,
+			customId: `${DICT_PAGE_BUTTON}3`,
+			update: async (reply: Reply) => void updates.push(reply),
+		} as unknown as ButtonInteraction<"cached">;
+		await dictionaryPageButton(click, ja, store);
+		expect(embedOf(updates[0]).description?.startsWith("`41.`")).toBe(true);
+		expect(buttonsOf(updates[0])).toEqual([
+			[`${DICT_PAGE_BUTTON}2`, false],
+			[`${DICT_PAGE_BUTTON}4`, true],
+		]);
 	});
 });
 

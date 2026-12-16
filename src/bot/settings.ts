@@ -1,6 +1,10 @@
 // /voicesettings, /settings and /dict: commands that only read and write the store.
 import {
+	ActionRowBuilder,
 	type AutocompleteInteraction,
+	ButtonBuilder,
+	type ButtonInteraction,
+	ButtonStyle,
 	type ChatInputCommandInteraction,
 	Colors,
 	EmbedBuilder,
@@ -142,24 +146,45 @@ export async function dictionary(interaction: Command, tr: Catalog, store: Store
 }
 
 async function dictionaryList(interaction: Command, tr: Catalog, store: Store) {
-	const entries = store.dictionary(interaction.guildId);
-	if (entries.length === 0) return void (await interaction.reply({ content: tr.dict.empty, ...ephemeral }));
+	const page = interaction.options.getInteger("page") ?? 1;
+	await interaction.reply({ ...dictionaryPage(interaction.guildId, tr, store, page), ...ephemeral });
+}
+
+/** Prefix of the custom ID on /dict list's page buttons; the target page follows it. */
+export const DICT_PAGE_BUTTON = "dict-page:";
+
+/** Turns the page of a /dict list message, re-reading the dictionary so edits since then show up. */
+export async function dictionaryPageButton(interaction: ButtonInteraction<"cached">, tr: Catalog, store: Store) {
+	const page = Number.parseInt(interaction.customId.slice(DICT_PAGE_BUTTON.length), 10) || 1;
+	await interaction.update(dictionaryPage(interaction.guildId, tr, store, page));
+}
+
+/** One page of the dictionary in priority order (clamped to the last page), with ◀ ▶ buttons if there are several. */
+function dictionaryPage(guildId: string, tr: Catalog, store: Store, requested: number) {
+	const entries = store.dictionary(guildId);
+	if (entries.length === 0) return { content: tr.dict.empty, embeds: [], components: [] };
 	const pages = Math.ceil(entries.length / DICT_PAGE_SIZE);
-	const page = Math.min(interaction.options.getInteger("page") ?? 1, pages);
+	const page = Math.max(1, Math.min(requested, pages));
 	const start = (page - 1) * DICT_PAGE_SIZE;
 	const lines = entries
 		.slice(start, start + DICT_PAGE_SIZE)
 		.map((e, i) => `\`${start + i + 1}.\` ${escapeMarkdown(e.surface)} → ${e.reading}`);
-	await interaction.reply({
-		embeds: [
-			new EmbedBuilder()
-				.setColor(Colors.Gold)
-				.setTitle(tr.dict.title)
-				.setDescription(lines.join("\n"))
-				.setFooter({ text: tr.dict.page(page, pages, entries.length) }),
-		],
-		...ephemeral,
-	});
+	const embed = new EmbedBuilder()
+		.setColor(Colors.Gold)
+		.setTitle(tr.dict.title)
+		.setDescription(lines.join("\n"))
+		.setFooter({ text: tr.dict.page(page, pages, entries.length) });
+	const button = (emoji: string, target: number) =>
+		new ButtonBuilder()
+			.setCustomId(`${DICT_PAGE_BUTTON}${target}`)
+			.setEmoji(emoji)
+			.setStyle(ButtonStyle.Secondary)
+			.setDisabled(target < 1 || target > pages);
+	const components =
+		pages > 1
+			? [new ActionRowBuilder<ButtonBuilder>().addComponents(button("◀️", page - 1), button("▶️", page + 1))]
+			: [];
+	return { content: "", embeds: [embed], components };
 }
 
 /** Suggests existing entries for the `word` option of /dict remove and /dict move, in priority order. */

@@ -24,7 +24,15 @@ import { readableContent } from "../text/content.ts";
 import { applyDictionary } from "../text/dictionary.ts";
 import { COMMANDS, MAX_CHOICES, READABLE_CHANNEL_TYPES } from "./commands.ts";
 import { GuildSession } from "./session.ts";
-import { dictionary, dictionaryAutocomplete, type SettingsContext, serverSettings, voiceSettings } from "./settings.ts";
+import {
+	DICT_PAGE_BUTTON,
+	dictionary,
+	dictionaryAutocomplete,
+	dictionaryPageButton,
+	type SettingsContext,
+	serverSettings,
+	voiceSettings,
+} from "./settings.ts";
 
 const SKIP_MESSAGE = "s";
 const SKIP_REACTION = "⏩";
@@ -252,6 +260,13 @@ export async function startBot(config: Config, store: Store, speech: Speech): Pr
 					? dictionaryAutocomplete(interaction, store)
 					: voiceAutocomplete(interaction);
 			await respond.catch((error) => console.error("autocomplete failed:", error));
+			return;
+		}
+		if (interaction.isButton() && interaction.inCachedGuild()) {
+			if (!interaction.customId.startsWith(DICT_PAGE_BUTTON)) return;
+			await dictionaryPageButton(interaction, t(interaction.guildId), store).catch((error) =>
+				console.error("dictionary page button failed:", error),
+			);
 			return;
 		}
 		if (!interaction.isChatInputCommand() || !interaction.inCachedGuild()) return;

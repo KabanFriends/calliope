@@ -1,0 +1,8 @@
+*
+!package.json
+!bun.lock
+!tsconfig.json
+!drizzle/
+!src/
+!native/mecari/
+!native/fetch-model.sh

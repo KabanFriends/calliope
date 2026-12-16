@@ -4,12 +4,23 @@
 #   native/build.sh test     run the shim's tests (uses models/ if present)
 set -euo pipefail
 
-MECARI_COMMIT=2ec33bb6b3d29c5dee03e869b9fabefb371e2146
-BUILDER_IMAGE=gcr.io/google.com/absl-177019/oss-linux-latest@sha256:fd9e2ce179533e027466d47157a7581aec99de5a72b46ac43165a5d58855d3ba
-
 root=$(cd "$(dirname "$0")/.." && pwd)
 mode=${1:-build}
 mkdir -p "$root/native/out"
+
+# The image build compiles the shim the same way: build its `shim` stage and copy the four files out.
+if [ "$mode" = build ]; then
+  docker build --target shim -t calliope-shim "$root"
+  container=$(docker create calliope-shim)
+  trap 'docker rm -f "$container" >/dev/null' EXIT
+  docker cp "$container:/out/." "$root/native/out/"
+  exit 0
+fi
+
+# The pins live in the Dockerfile (one source of truth); the tests run in the same builder image.
+pin() { sed -n "s/^ARG $1=//p" "$root/Dockerfile"; }
+MECARI_COMMIT=$(pin MECARI_COMMIT)
+BUILDER_IMAGE=$(pin MECARI_BUILDER)
 
 docker run --rm -v calliope-bazel-cache:/cache "$BUILDER_IMAGE" \
   chown "$(id -u):$(id -g)" /cache
@@ -33,13 +44,5 @@ docker run --rm \
     cd \$src
     rm -rf calliope && cp -r /overlay/calliope calliope
     bazel='bazel --output_user_root=/cache/bazel'
-    if [ '$mode' = test ]; then
-      \$bazel test --config=opt --test_env=CALLIOPE_MECARI_MODEL=/models/mecari_prons_pitch.bin //calliope:all
-    else
-      \$bazel build --config=opt //calliope:libcalliope_mecari.so
-      install -m 0644 bazel-bin/calliope/libcalliope_mecari.so /out/
-      for lib in libc++.so.1 libc++abi.so.1 libunwind.so.1; do
-        install -m 0644 /opt/llvm/lib/x86_64-unknown-linux-gnu/\$lib /out/
-      done
-    fi
+    \$bazel test --config=opt --test_env=CALLIOPE_MECARI_MODEL=/models/mecari_prons_pitch.bin //calliope:all
   "

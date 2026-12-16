@@ -1,0 +1,24 @@
+# docker compose up --build
+#
+# Needs a .env next to this file (copy .env.example) and at least one voice engine under vendor/, laid out as the
+# engines ship (see CLAUDE.md): vendor/aqtk1_lnx/lib64 and/or vendor/voicevox_core. A missing one is simply disabled.
+# For VOICEVOX on an NVIDIA GPU, add compose.gpu.yaml.
+services:
+  calliope:
+    build: .
+    image: calliope
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # From .env or the shell (compose reads .env for ${...} too), so the token never has to be written to disk.
+      DISCORD_TOKEN: ${DISCORD_TOKEN:?set DISCORD_TOKEN in .env}
+      TZ: Asia/Tokyo
+    read_only: true
+    tmpfs:
+      - /tmp
+    volumes:
+      - ./data:/data
+      - ./vendor/aqtk1_lnx/lib64:/opt/aquestalk/lib64:ro
+      - ./vendor/voicevox_core:/opt/voicevox:ro

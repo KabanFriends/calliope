@@ -1,0 +1,20 @@
+# docker compose -f compose.yaml -f compose.gpu.yaml up --build
+#
+# Runs VOICEVOX on an NVIDIA GPU. Needs the NVIDIA Container Toolkit on the host, and VOICEVOX's CUDA libraries in
+# vendor/voicevox_core_cuda/ (CLAUDE.md, "CUDA setup pitfall": `download --devices cuda`, pinned to
+# --additional-libraries-version 0.2.1). The bot logs which acceleration mode actually initialized.
+services:
+  calliope:
+    environment:
+      VOICEVOX_ACCELERATION: gpu
+      VOICEVOX_ONNXRUNTIME_DIR: /opt/voicevox_cuda/onnxruntime/lib
+      LD_LIBRARY_PATH: /opt/voicevox_cuda/additional_libraries:/opt/voicevox_cuda/onnxruntime/lib
+    volumes:
+      - ./vendor/voicevox_core_cuda:/opt/voicevox_cuda:ro
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]

@@ -1,6 +1,7 @@
 import { existsSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { z } from "zod";
+import { installedPresets } from "./providers/aquestalk/library.ts";
 
 const ROOT = resolve(import.meta.dir, "..");
 const path = (fallback: string) =>
@@ -16,10 +17,10 @@ const envSchema = z.object({
 	DATABASE_PATH: path("data/calliope.db"),
 	MECARI_LIBRARY: path("native/out/libcalliope_mecari.so"),
 	MECARI_MODEL: path("models/mecari_prons_pitch.bin"),
-	/** The SDK's lib64 directory, holding one `<preset>/libAquesTalk.so` per preset. Absent = provider disabled. */
+	/** The SDK's lib64 directory, holding one `<preset>/libAquesTalk.so` per preset. No presets = provider disabled. */
 	AQUESTALK_LIB64_DIR: path("vendor/aqtk1_lnx/lib64"),
 	AQUESTALK_DEV_KEY: z.string().min(1).optional(),
-	/** Output of VOICEVOX's downloader: c_api/, onnxruntime/, dict/, models/. Absent = provider disabled. */
+	/** Output of VOICEVOX's downloader: c_api/, onnxruntime/, dict/, models/. No c_api/ = provider disabled. */
 	VOICEVOX_DIR: path("vendor/voicevox_core"),
 	/** Directory holding libvoicevox_onnxruntime.so.*; override to use the CUDA build. */
 	VOICEVOX_ONNXRUNTIME_DIR: z.string().optional(),
@@ -46,11 +47,14 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
 		library: require(e.MECARI_LIBRARY, "Mecari shim (run native/build.sh)"),
 		model: require(e.MECARI_MODEL, "Mecari model (run native/fetch-model.sh)"),
 	};
-	const aquestalk = existsSync(e.AQUESTALK_LIB64_DIR)
-		? { lib64Dir: e.AQUESTALK_LIB64_DIR, devKey: e.AQUESTALK_DEV_KEY }
-		: undefined;
+	// Judged by contents, not by the directory existing: a container bind mount whose host path is missing shows up
+	// as an empty directory.
+	const aquestalk =
+		installedPresets(e.AQUESTALK_LIB64_DIR).length > 0
+			? { lib64Dir: e.AQUESTALK_LIB64_DIR, devKey: e.AQUESTALK_DEV_KEY }
+			: undefined;
 	const vv = e.VOICEVOX_DIR;
-	const voicevox = existsSync(vv)
+	const voicevox = existsSync(`${vv}/c_api`)
 		? {
 				coreLibrary: require(`${vv}/c_api/lib/libvoicevox_core.so`, "VOICEVOX CORE"),
 				onnxruntimeLibrary: findOnnxruntime(

@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Calliope is a self-hosted Japanese text-to-speech bot for Discord. It joins a voice channel, reads aloud messages from a linked text channel, and announces members joining and leaving. Users pick a voice provider (AquesTalk1, "ゆっくりボイス", or VOICEVOX) and tune speed, pitch, speaker, etc. Each server has its own dictionary (with user-reorderable word priority), interface language, and reading settings (e.g. whether to read the username before the message).
 
-**Status: early implementation.** Done so far: the Mecari shim and its binding, the TS scaffold, config, the message normalizer, the dictionary, the `AccentPhrase` builder, both engines' bindings and renderers, the speech workers (`src/speech/`), storage, and the bot with every command below. Not yet: the Dockerfile and compose files. Update this file when reality diverges.
+**Status: early implementation.** Done so far: the Mecari shim and its binding, the TS scaffold, config, the message normalizer, the dictionary, the `AccentPhrase` builder, both engines' bindings and renderers, the speech workers (`src/speech/`), storage, the bot with every command below, and the container image (`Dockerfile`, `compose.yaml`, `.github/workflows/image.yml`). Not yet: attributions (AquesTalk, VOICEVOX characters). Update this file when reality diverges.
 
 ## Fixed constraints
 
@@ -44,7 +44,7 @@ bun run lint:fix                     # biome check --write .
 bun run db:generate                  # drizzle-kit generate, after schema changes
 
 native/fetch-model.sh                # download + verify mecari_prons_pitch.bin into models/
-native/build.sh                      # build the Mecari shim into native/out/ (in Docker, ~10 min cold)
+native/build.sh                      # build the Mecari shim into native/out/ (the Dockerfile's `shim` stage, ~12 min cold)
 native/build.sh test                 # run the shim's gtests against models/
 bun scripts/mecari-smoke.ts [text…]  # print Mecari output via bun:ffi, accent marks inline
 DISCORD_TOKEN=… bun scripts/voice-spike.ts  # join the VC you're in, speak an AquesTalk1 line, leave
@@ -54,7 +54,8 @@ bun scripts/probe-moras.ts           # regenerate src/providers/*/moras.generate
 bun scripts/speech-smoke.ts [text]   # real workers end to end: timings, abort, writes native/out/speech-*.wav
 bun scripts/calibrate-loudness.ts     # measure every voice, regenerate the AquesTalk1 per-preset gain table
 
-docker compose up --build            # the supported way to run the full bot
+docker compose up --build            # the supported way to run the full bot (needs .env; see .env.example)
+docker compose -f compose.yaml -f compose.gpu.yaml up --build  # VOICEVOX on an NVIDIA GPU (untested so far)
 ```
 
 Pure-TS tests (text normalization, dictionary matching, kana rendering) must run without native libraries. Tests that load `.so` files or models are skipped unless `CALLIOPE_NATIVE_TESTS=1`, and run inside the container.
@@ -154,4 +155,13 @@ Paths to native libraries and models, the bot token, and the DB path come from e
 
 ### Container
 
-Multi-stage Dockerfile: the builder stage is Mecari's CI image (as in `native/build.sh`) and compiles the shim. The Bun runtime stage must be Debian trixie or newer (the shim needs glibc ≥ 2.38, so bookworm is too old, and Alpine/musl is out). It adds the four files from `native/out/`, and the decompressed Mecari model. `vendor/aqtk1_lnx/lib64` is bind-mounted read-only, and VOICEVOX CORE, its ONNX Runtime, and its models are mounted the same way. AquesTalk1 depends only on libc.
+`Dockerfile`, multi-stage, linux/amd64 only:
+- **`shim`**: Mecari's own pinned CI image (`MECARI_BUILDER`) builds the shim in a Mecari checkout at `MECARI_COMMIT`. Those two `ARG` lines are the single source of the pins; `native/build.sh` reads them and builds this same stage. No BuildKit features are used (`docker buildx` is not installed on the dev machine), so there is no Bazel cache mount; the layer cache skips the stage unless `native/mecari` or the pins change.
+- **`model`**: runs `native/fetch-model.sh` (download, SHA-256 check, decompress).
+- **Runtime**: `oven/bun:1.4.5-slim`, which is Debian trixie (glibc 2.41 ≥ the shim's 2.38), plus `libatomic1`, the shim's only extra system library. It runs as `bun` (uid 1000) and works with a read-only root filesystem (`BUN_RUNTIME_TRANSPILER_CACHE_PATH=0`; writes go to `/data` and `/tmp`).
+
+The voice engines are never in the image. The host mounts them read-only at `/opt/aquestalk/lib64` (the SDK's `lib64/`, 1.7.1 or 2.0) and `/opt/voicevox` (the downloader's output). A provider counts as installed only if its files are there (any preset under `lib64/`, `c_api/` for VOICEVOX), because a bind mount whose host path is missing appears as an empty directory. The SQLite database is `/data/calliope.db`.
+
+`compose.yaml` takes `DISCORD_TOKEN` from `.env` or the shell (so it never has to be written to disk), and `docker compose logs` needs it set too (use `docker logs` otherwise). `compose.gpu.yaml` adds the NVIDIA device and VOICEVOX's CUDA libraries from `vendor/voicevox_core_cuda/`. `.github/workflows/image.yml` type-checks, lints and tests, then pushes `ghcr.io/kabanfriends/calliope` (`master`/`sha-*` on push, semver and `latest` on `v*` tags).
+
+Deployment details for any particular host do not belong in this public repository.

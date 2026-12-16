@@ -3,6 +3,7 @@ import type { ButtonInteraction, ChatInputCommandInteraction } from "discord.js"
 import { openStore } from "../db/store.ts";
 import { catalogs } from "../i18n/index.ts";
 import { defaultVoice, type VoiceOption } from "../speech/voice.ts";
+import { ABOUT_BUTTON } from "./about.ts";
 import { DICT_PAGE_BUTTON, dictionary, dictionaryPageButton, serverSettings, voiceSettings } from "./settings.ts";
 
 const GUILD = "g1";
@@ -136,6 +137,8 @@ describe("/settings", () => {
 		await serverSettings(change.command, store);
 		expect(change.replies[0]?.flags).toBeUndefined();
 		expect(embedOf(change.replies[0]).title).toBe(catalogs.en.settings.updated);
+		expect(buttonsOf(view.replies[0])).toEqual([[ABOUT_BUTTON, false]]);
+		expect(buttonsOf(change.replies[0])).toEqual([[ABOUT_BUTTON, false]]);
 		expect(store.guildSettings(GUILD)).toEqual({
 			language: "en",
 			readUsername: true,

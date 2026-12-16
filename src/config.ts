@@ -62,6 +62,8 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
 				),
 				openJtalkDictDir: require(`${vv}/dict/open_jtalk_dic_utf_8-1.11`, "OpenJTalk dictionary"),
 				modelsDir: require(`${vv}/models/vvms`, "VOICEVOX models"),
+				/** Credit lines per character; without it every character gets the plain `VOICEVOX:<name>`. */
+				termsFile: existsSync(`${vv}/models/TERMS.txt`) ? `${vv}/models/TERMS.txt` : undefined,
 				acceleration: e.VOICEVOX_ACCELERATION,
 				cpuThreads: e.VOICEVOX_CPU_THREADS,
 			}

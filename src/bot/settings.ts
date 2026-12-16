@@ -17,6 +17,7 @@ import type { Voice, VoiceOption } from "../speech/voice.ts";
 import { optionOf, voiceKey, voiceLabel } from "../speech/voice-options.ts";
 import { setVoiceParams, VOICE_PARAMS, type VoiceParam, voiceParams } from "../speech/voice-params.ts";
 import { normalizeForMatch, parseReading } from "../text/dictionary.ts";
+import { aboutButton } from "./about.ts";
 import { DICT_LIMITS, MAX_CHOICES } from "./commands.ts";
 
 type Command = ChatInputCommandInteraction<"cached">;
@@ -80,7 +81,8 @@ export async function serverSettings(interaction: Command, store: Store) {
 		? store.updateGuildSettings(interaction.guildId, patch)
 		: store.guildSettings(interaction.guildId);
 	// Replies in the language just chosen.
-	const tr = catalogs[settings.language].settings;
+	const catalog = catalogs[settings.language];
+	const tr = catalog.settings;
 	const onOff = (value: boolean) => (value ? `✅ ${tr.on}` : `❌ ${tr.off}`);
 	const embed = new EmbedBuilder()
 		.setColor(Colors.Gold)
@@ -92,7 +94,7 @@ export async function serverSettings(interaction: Command, store: Store) {
 			{ name: tr.maxLength, value: String(settings.maxLength) },
 		);
 	// A change affects everyone, so it is shown to everyone; merely looking is private.
-	await interaction.reply({ embeds: [embed], ...(changed ? {} : ephemeral) });
+	await interaction.reply({ embeds: [embed], components: [aboutButton(catalog)], ...(changed ? {} : ephemeral) });
 }
 
 export async function dictionary(interaction: Command, tr: Catalog, store: Store) {

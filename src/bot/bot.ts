@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { entersState, joinVoiceChannel, VoiceConnectionStatus } from "@discordjs/voice";
 import {
 	type AutocompleteInteraction,
@@ -23,6 +24,7 @@ import { chooseVoice, findVoiceOption, optionOf, searchVoices, voiceKey, voiceLa
 import { readableContent } from "../text/content.ts";
 import { applyDictionary } from "../text/dictionary.ts";
 import { readLaughter } from "../text/laughter.ts";
+import { ABOUT_BUTTON, about, credits } from "./about.ts";
 import { COMMANDS, MAX_CHOICES, READABLE_CHANNEL_TYPES } from "./commands.ts";
 import { GuildSession } from "./session.ts";
 import {
@@ -79,6 +81,9 @@ export async function startBot(config: Config, store: Store, speech: Speech): Pr
 			preset: "f1",
 		},
 	);
+
+	const termsFile = config.voicevox?.termsFile;
+	const botCredits = credits(speech.voices, termsFile ? readFileSync(termsFile, "utf8") : undefined);
 
 	const settingsContext: SettingsContext = { store, voices: speech.voices, voiceFor };
 
@@ -265,10 +270,14 @@ export async function startBot(config: Config, store: Store, speech: Speech): Pr
 			return;
 		}
 		if (interaction.isButton() && interaction.inCachedGuild()) {
-			if (!interaction.customId.startsWith(DICT_PAGE_BUTTON)) return;
-			await dictionaryPageButton(interaction, t(interaction.guildId), store).catch((error) =>
-				console.error("dictionary page button failed:", error),
-			);
+			const tr = t(interaction.guildId);
+			const handled =
+				interaction.customId === ABOUT_BUTTON
+					? about(interaction, tr, botCredits)
+					: interaction.customId.startsWith(DICT_PAGE_BUTTON)
+						? dictionaryPageButton(interaction, tr, store)
+						: undefined;
+			await handled?.catch((error) => console.error(`button ${interaction.customId} failed:`, error));
 			return;
 		}
 		if (!interaction.isChatInputCommand() || !interaction.inCachedGuild()) return;

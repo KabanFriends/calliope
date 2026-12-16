@@ -44,6 +44,15 @@ export const ja = {
 		full: (max: number) => `辞書には最大 ${max} 件まで登録できます。`,
 		notFound: (word: string) => `辞書に「${word}」はありません。`,
 	},
+	about: {
+		button: "このボットについて",
+		title: "Calliope について",
+		description: "ボイスチャンネルでメッセージを読み上げる、日本語の読み上げボットです。",
+		aquestalk: "AquesTalk1（株式会社アクエスト）",
+		separator: "、",
+		pronunciation: "読みとアクセント",
+		mecari: (url: string) => `[Mecari](${url})（Google、Apache License 2.0）`,
+	},
 	errors: {
 		notInVoice: "先にボイスチャンネルに参加してから実行してください。",
 		cannotJoin: (channel: string) => `${channel} に接続または発言する権限がありません。`,

@@ -45,6 +45,15 @@ export const en: Catalog = {
 		full: (max) => `The dictionary holds at most ${max} words.`,
 		notFound: (word) => `"${word}" is not in the dictionary.`,
 	},
+	about: {
+		button: "About",
+		title: "About Calliope",
+		description: "A Japanese text-to-speech bot that reads messages aloud in voice channels.",
+		aquestalk: "AquesTalk1 (AQUEST Corp.)",
+		separator: ", ",
+		pronunciation: "Readings and accents",
+		mecari: (url) => `[Mecari](${url}) (Google, Apache License 2.0)`,
+	},
 	errors: {
 		notInVoice: "Join a voice channel first.",
 		cannotJoin: (channel) => `I don't have permission to connect or speak in ${channel}.`,

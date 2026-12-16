@@ -2,6 +2,13 @@ import { dlopen, FFIType, toArrayBuffer } from "bun:ffi";
 import { existsSync } from "node:fs";
 import { cstr, pointer } from "../../native/ffi.ts";
 
+/**
+ * Supported SDK versions. 1.7.1 is preferred for its sound but no longer sold; 2.0 is what can be bought, licensed
+ * with a dev key. Which one is mounted is detected, not configured.
+ */
+export const AQUESTALK_VERSIONS = ["1.7.1", "2.0"] as const;
+export type AquesTalkVersion = (typeof AQUESTALK_VERSIONS)[number];
+
 /** Every preset any supported SDK version ships (1.7.1 lacks f3). What is installed comes from `installedPresets`. */
 export const AQUESTALK_PRESETS = ["f1", "f2", "f3", "m1", "m2", "r1", "jgr", "imd1", "dvd"] as const;
 export type AquesTalkPreset = (typeof AQUESTALK_PRESETS)[number];
@@ -46,12 +53,25 @@ const SYMBOLS = {
 	AquesTalk_Synthe_Utf8: { args: [FFIType.ptr, FFIType.i32, FFIType.ptr], returns: FFIType.ptr },
 	AquesTalk_FreeWave: { args: [FFIType.ptr], returns: FFIType.void },
 } as const;
-/** Only in SDK 2.0+, so it is bound separately and only when a key is configured. */
+/** Only in SDK 2.0+, which is how the version is told apart. */
 const DEV_KEY_SYMBOLS = { AquesTalk_SetDevKey: { args: [FFIType.ptr], returns: FFIType.i32 } } as const;
 
 type Library = ReturnType<typeof dlopen<typeof SYMBOLS>>;
 
+/** Tells the SDK version apart by whether its libraries export `AquesTalk_SetDevKey` (added in 2.0). */
+export function detectVersion(lib64Dir: string): AquesTalkVersion {
+	const [preset] = installedPresets(lib64Dir);
+	if (!preset) throw new Error(`no AquesTalk1 presets in ${lib64Dir}`);
+	try {
+		dlopen(`${lib64Dir}/${preset}/libAquesTalk.so`, DEV_KEY_SYMBOLS).close();
+		return "2.0";
+	} catch {
+		return "1.7.1";
+	}
+}
+
 export type AquesTalk = {
+	version: AquesTalkVersion;
 	/** Synthesizes one 音声記号列 into an 8 kHz 16-bit mono WAV. `speed` is 50–300 (%). */
 	synthesize(preset: AquesTalkPreset, koe: string, speed: number): Uint8Array;
 	close(): void;
@@ -62,6 +82,10 @@ export type AquesTalk = {
  * Each preset is opened on first use and kept open. Call only from a worker thread.
  */
 export function openAquesTalk(lib64Dir: string, devKey?: string): AquesTalk {
+	const version = detectVersion(lib64Dir);
+	if (devKey && version === "1.7.1") {
+		throw new Error("AQUESTALK_DEV_KEY is set, but SDK 1.7.1 has no license key interface; unset it");
+	}
 	const libraries = new Map<AquesTalkPreset, Library>();
 	const load = (preset: AquesTalkPreset) => {
 		let library = libraries.get(preset);
@@ -80,8 +104,11 @@ export function openAquesTalk(lib64Dir: string, devKey?: string): AquesTalk {
 		}
 		return library.symbols;
 	};
+	// A key is applied as each preset loads; load them all now so a bad key fails at startup, not on first speech.
+	if (devKey) for (const preset of installedPresets(lib64Dir)) load(preset);
 
 	return {
+		version,
 		synthesize(preset, koe, speed) {
 			const lib = load(preset);
 			const size = new Int32Array(1);
@@ -107,12 +134,7 @@ export function openAquesTalk(lib64Dir: string, devKey?: string): AquesTalk {
  * obvious mistakes.
  */
 function setDevKey(path: string, key: string) {
-	let handle: ReturnType<typeof dlopen<typeof DEV_KEY_SYMBOLS>>;
-	try {
-		handle = dlopen(path, DEV_KEY_SYMBOLS);
-	} catch {
-		throw new Error("this SDK version has no AquesTalk_SetDevKey (added in 2.0); unset AQUESTALK_DEV_KEY");
-	}
+	const handle = dlopen(path, DEV_KEY_SYMBOLS);
 	try {
 		if (handle.symbols.AquesTalk_SetDevKey(cstr(key)) !== 0) throw new Error("key rejected");
 	} finally {

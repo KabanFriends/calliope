@@ -31,7 +31,7 @@ type Engine = {
 function aquestalkEngine(config: Extract<WorkerInit, { provider: "aquestalk" }>["aquestalk"]): Engine {
 	const aquestalk = openAquesTalk(config.lib64Dir, config.devKey);
 	const synthesize = (sentence: Sentence, preset: AquesTalkPreset, speed: number): Uint8Array[] => {
-		const koe = toAquesTalkNotation(sentence);
+		const koe = toAquesTalkNotation(sentence, aquestalk.version);
 		if (koe === undefined) return [];
 		try {
 			return [aquestalk.synthesize(preset, koe, speed)];
@@ -47,9 +47,9 @@ function aquestalkEngine(config: Extract<WorkerInit, { provider: "aquestalk" }>[
 	};
 	return {
 		voices: installedPresets(config.lib64Dir).map((preset) => ({ provider: "aquestalk", preset })),
-		detail: config.devKey ? "dev key set" : "evaluation mode",
+		detail: `SDK ${aquestalk.version}, ${config.devKey ? "license key set" : "evaluation mode"}`,
 		upsampling: "linear",
-		gain: (voice) => (voice.provider === "aquestalk" ? aquestalkGain(voice.preset) : 1),
+		gain: (voice) => (voice.provider === "aquestalk" ? aquestalkGain(aquestalk.version, voice.preset) : 1),
 		synthesize(sentence, voice) {
 			if (voice.provider !== "aquestalk") throw new Error(`AquesTalk worker got a ${voice.provider} voice`);
 			const wavs = synthesize(sentence, voice.preset, voice.speed);

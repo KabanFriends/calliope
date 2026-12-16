@@ -52,7 +52,9 @@ const CORPUS = [
 const lines = process.argv[2] ? (await Bun.file(process.argv[2]).text()).split("\n") : CORPUS;
 
 const mecari = openMecari(`${root}native/out/libcalliope_mecari.so`, `${root}models/mecari_prons_pitch.bin`);
-const aquestalk = openAquesTalk(`${root}vendor/aqtk1_lnx/lib64`);
+// AQUESTALK_LIB64_DIR picks the SDK (e.g. a 2.0 copy); defaults to vendor/aqtk1_lnx/lib64.
+const aquestalk = openAquesTalk(process.env.AQUESTALK_LIB64_DIR ?? `${root}vendor/aqtk1_lnx/lib64`);
+console.log(`AquesTalk1 SDK ${aquestalk.version}`);
 const voicevox = openVoicevox({
 	coreLibrary: `${vv}c_api/lib/libvoicevox_core.so`,
 	onnxruntimeLibrary: `${vv}onnxruntime/lib/libvoicevox_onnxruntime.so.1.17.3`,
@@ -68,7 +70,7 @@ let failures = 0;
 for (const line of lines.filter((l) => l.trim())) {
 	for (const sentence of buildSentences(mecari.analyze(line))) {
 		sentences++;
-		const koe = toAquesTalkNotation(sentence);
+		const koe = toAquesTalkNotation(sentence, aquestalk.version);
 		const kana = toVoicevoxKana(sentence);
 		const errors: string[] = [];
 		if (koe === undefined || kana === undefined) errors.push("rendered to nothing");

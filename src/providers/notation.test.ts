@@ -15,8 +15,8 @@ const statement: Sentence = { ...question, question: false };
 
 describe("AquesTalk1 notation", () => {
 	test("marks nuclei only, separates phrases and terminates", () => {
-		expect(toAquesTalkNotation(question)).toBe("きょ'ーわ/とーきょーえ、いきま'すか？");
-		expect(toAquesTalkNotation(statement)).toBe("きょ'ーわ/とーきょーえ、いきま'すか。");
+		expect(toAquesTalkNotation(question, "1.7.1")).toBe("きょ'ーわ/とーきょーえ、いきま'すか？");
+		expect(toAquesTalkNotation(statement, "1.7.1")).toBe("きょ'ーわ/とーきょーえ、いきま'すか。");
 	});
 });
 
@@ -36,7 +36,7 @@ describe("engine-specific moras", () => {
 	// Holds for AquesTalk1 1.7.1 and 2.0 alike.
 	const s: Sentence = { question: false, phrases: [{ moras: ["ゔぁ", "を"], accent: 1, pauseAfter: false }] };
 	test("AquesTalk1 has を but no ゔ", () => {
-		expect(toAquesTalkNotation(s)).toBe("ば'を。");
+		expect(toAquesTalkNotation(s, "1.7.1")).toBe("ば'を。");
 	});
 	test("VOICEVOX has ゔ but no を", () => {
 		expect(toVoicevoxKana(s)).toBe("ヴァ'オ");

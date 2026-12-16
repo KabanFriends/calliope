@@ -22,6 +22,7 @@ import { defaultVoice, type Voice } from "../speech/voice.ts";
 import { chooseVoice, findVoiceOption, optionOf, searchVoices, voiceKey, voiceLabel } from "../speech/voice-options.ts";
 import { readableContent } from "../text/content.ts";
 import { applyDictionary } from "../text/dictionary.ts";
+import { readLaughter } from "../text/laughter.ts";
 import { COMMANDS, MAX_CHOICES, READABLE_CHANNEL_TYPES } from "./commands.ts";
 import { GuildSession } from "./session.ts";
 import {
@@ -82,7 +83,8 @@ export async function startBot(config: Config, store: Store, speech: Speech): Pr
 	const settingsContext: SettingsContext = { store, voices: speech.voices, voiceFor };
 
 	const speak = (session: GuildSession, voice: Voice, text: string, messageId?: string) => {
-		const spoken = applyDictionary(text, store.dictionary(session.guildId));
+		// After the dictionary, so a server can register its own reading for e.g. `w杯` or `www`.
+		const spoken = readLaughter(applyDictionary(text, store.dictionary(session.guildId)));
 		if (!spoken.trim()) return;
 		session.enqueue({ text: spoken, voice, ...(messageId ? { messageId } : {}) });
 	};

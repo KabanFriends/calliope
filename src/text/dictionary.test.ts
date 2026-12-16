@@ -33,7 +33,8 @@ describe("applyDictionary", () => {
 	});
 
 	test("empty dictionary only normalizes", () => {
-		expect(applyDictionary("ＡＢＣ", [])).toBe("abc");
+		expect(applyDictionary("ＡＢＣ", [])).toBe("ABC");
+		expect(applyDictionary("Wow Discord", [entry("discord", "ディスコード")])).toBe("Wow ディスコード");
 	});
 });
 

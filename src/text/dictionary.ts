@@ -21,10 +21,13 @@ export function parseReading(input: string): string | undefined {
 
 /**
  * Replaces dictionary surfaces with their readings. Each entry, in priority order, claims its occurrences left to
- * right, skipping any that overlap a span already claimed by an earlier entry. Returns normalized text.
+ * right, skipping any that overlap a span already claimed by an earlier entry. Returns NFKC text that keeps its
+ * original case outside replacements, since later steps tell `W` from laughter `w`.
  */
 export function applyDictionary(text: string, entries: readonly DictionaryEntry[]): string {
-	const normalized = normalizeForMatch(text);
+	const original = text.normalize("NFKC");
+	// Lower-casing ASCII keeps every index, so spans found here slice `original` too.
+	const normalized = normalizeForMatch(original);
 	const claimed: { start: number; end: number; reading: string }[] = [];
 	for (const { surface, reading } of entries) {
 		const needle = normalizeForMatch(surface);
@@ -40,8 +43,8 @@ export function applyDictionary(text: string, entries: readonly DictionaryEntry[
 	let out = "";
 	let cursor = 0;
 	for (const { start, end, reading } of claimed) {
-		out += normalized.slice(cursor, start) + reading;
+		out += original.slice(cursor, start) + reading;
 		cursor = end;
 	}
-	return out + normalized.slice(cursor);
+	return out + original.slice(cursor);
 }

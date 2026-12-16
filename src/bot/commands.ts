@@ -33,6 +33,21 @@ export const COMMANDS: RESTPostAPIChatInputApplicationCommandsJSONBody[] = [
 	leave("leave").toJSON(),
 	leave("disconnect").toJSON(),
 	new SlashCommandBuilder()
+		.setName("setvoice")
+		.setDescription("Choose the voice your messages are read in")
+		.setDescriptionLocalizations({ ja: "自分のメッセージを読み上げる声を選びます" })
+		.setContexts(0)
+		.addStringOption((option) =>
+			option
+				.setName("voice")
+				.setNameLocalizations({ ja: "声" })
+				.setDescription("Type to search, e.g. ずんだもん")
+				.setDescriptionLocalizations({ ja: "入力して検索（例: ずんだもん）" })
+				.setRequired(true)
+				.setAutocomplete(true),
+		)
+		.toJSON(),
+	new SlashCommandBuilder()
 		.setName("skip")
 		.setDescription("Stop reading and clear every queued message")
 		.setDescriptionLocalizations({ ja: "読み上げを止めて、待機中のメッセージもすべて破棄します" })

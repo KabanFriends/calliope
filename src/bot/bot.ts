@@ -1,5 +1,6 @@
 import { entersState, joinVoiceChannel, VoiceConnectionStatus } from "@discordjs/voice";
 import {
+	type AutocompleteInteraction,
 	type ChatInputCommandInteraction,
 	Client,
 	Colors,
@@ -18,6 +19,7 @@ import type { Store } from "../db/store.ts";
 import { type Catalog, catalogs } from "../i18n/index.ts";
 import type { Speech } from "../speech/speech.ts";
 import { defaultVoice, type Voice } from "../speech/voice.ts";
+import { chooseVoice, findVoiceOption, optionOf, searchVoices, voiceKey, voiceLabel } from "../speech/voice-options.ts";
 import { readableContent } from "../text/content.ts";
 import { applyDictionary } from "../text/dictionary.ts";
 import { COMMANDS, READABLE_CHANNEL_TYPES } from "./commands.ts";
@@ -26,6 +28,8 @@ import { GuildSession } from "./session.ts";
 const SKIP_MESSAGE = "s";
 const SKIP_REACTION = "⏩";
 const IGNORE_PREFIX = ";";
+/** Discord's limit on autocomplete suggestions. */
+const MAX_CHOICES = 25;
 /** ずんだもん ノーマル. */
 const BOT_VOICEVOX_STYLE = 3;
 
@@ -134,12 +138,34 @@ export async function startBot(config: Config, store: Store, speech: Speech): Pr
 					return void (await interaction.reply({ content: tr.errors.notConnected, flags: MessageFlags.Ephemeral }));
 				session.destroy();
 				return void (await interaction.reply({ embeds: [embed(tr.leave.title)] }));
+			case "setvoice": {
+				const option = findVoiceOption(speech.voices, interaction.options.getString("voice", true));
+				if (!option)
+					return void (await interaction.reply({ content: tr.errors.unknownVoice, flags: MessageFlags.Ephemeral }));
+				store.setVoice(interaction.user.id, chooseVoice(option, store.voice(interaction.user.id)));
+				return void (await interaction.reply({
+					content: tr.setvoice.done(voiceLabel(option)),
+					flags: MessageFlags.Ephemeral,
+				}));
+			}
 			case "skip":
 				if (!session)
 					return void (await interaction.reply({ content: tr.errors.notConnected, flags: MessageFlags.Ephemeral }));
 				session.skipAll();
 				return void (await interaction.reply({ content: tr.skip.done, flags: MessageFlags.Ephemeral }));
 		}
+	}
+
+	/** Suggests voices for /setvoice; with an empty query, the user's current voice comes first. */
+	async function onAutocomplete(interaction: AutocompleteInteraction) {
+		const query = interaction.options.getFocused();
+		const current = store.voice(interaction.user.id);
+		const currentOption = current && !query ? optionOf(speech.voices, current) : undefined;
+		const matches = searchVoices(speech.voices, query, MAX_CHOICES);
+		const ordered = currentOption
+			? [currentOption, ...matches.filter((o) => o !== currentOption)].slice(0, MAX_CHOICES)
+			: matches;
+		await interaction.respond(ordered.map((o) => ({ name: voiceLabel(o), value: voiceKey(o) })));
 	}
 
 	function onMessage(message: Message) {
@@ -201,6 +227,10 @@ export async function startBot(config: Config, store: Store, speech: Speech): Pr
 	}
 
 	client.on(Events.InteractionCreate, async (interaction) => {
+		if (interaction.isAutocomplete()) {
+			await onAutocomplete(interaction).catch((error) => console.error("autocomplete failed:", error));
+			return;
+		}
 		if (!interaction.isChatInputCommand() || !interaction.inCachedGuild()) return;
 		try {
 			await onCommand(interaction);

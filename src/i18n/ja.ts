@@ -7,11 +7,13 @@ export const ja = {
 		hint: "「;」で始まるメッセージは読み上げません。「s」と送るか ⏩ でリアクションするとスキップします。",
 	},
 	leave: { title: "切断しました" },
+	setvoice: { done: (voice: string) => `声を「${voice}」に設定しました。` },
 	skip: { done: "スキップしました。" },
 	errors: {
 		notInVoice: "先にボイスチャンネルに参加してから実行してください。",
 		cannotJoin: (channel: string) => `${channel} に接続または発言する権限がありません。`,
 		cannotRead: (channel: string) => `${channel} を読む権限がありません。`,
+		unknownVoice: "候補の中から声を選んでください。",
 		notConnected: "ボイスチャンネルに接続していません。",
 		failed: "エラーが発生しました。",
 	},

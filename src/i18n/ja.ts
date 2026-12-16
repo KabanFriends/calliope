@@ -35,6 +35,8 @@ export const ja = {
 		priority: "優先順位",
 		moved: (word: string, position: number) => `「${word}」を辞書の ${position} 番目に移動しました。`,
 		title: "辞書",
+		previous: "前へ",
+		next: "次へ",
 		empty: "辞書は空です。「/dict add」で登録できます。",
 		page: (page: number, pages: number, total: number) => `${page} / ${pages} ページ（全 ${total} 件）`,
 		invalidReading: "読みはひらがな・カタカナで入力してください。",

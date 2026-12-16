@@ -36,6 +36,8 @@ export const en: Catalog = {
 		priority: "Priority",
 		moved: (word, position) => `Moved "${word}" to position ${position}.`,
 		title: "Dictionary",
+		previous: "Previous",
+		next: "Next",
 		empty: "The dictionary is empty. Add words with /dict add.",
 		page: (page, pages, total) => `Page ${page} of ${pages} (${total} words) · higher entries win`,
 		invalidReading: "Write the reading in hiragana and katakana only.",

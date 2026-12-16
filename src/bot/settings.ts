@@ -174,15 +174,21 @@ function dictionaryPage(guildId: string, tr: Catalog, store: Store, requested: n
 		.setTitle(tr.dict.title)
 		.setDescription(lines.join("\n"))
 		.setFooter({ text: tr.dict.page(page, pages, entries.length) });
-	const button = (emoji: string, target: number) =>
+	const button = (emoji: string, label: string, target: number) =>
 		new ButtonBuilder()
 			.setCustomId(`${DICT_PAGE_BUTTON}${target}`)
 			.setEmoji(emoji)
+			.setLabel(label)
 			.setStyle(ButtonStyle.Secondary)
 			.setDisabled(target < 1 || target > pages);
 	const components =
 		pages > 1
-			? [new ActionRowBuilder<ButtonBuilder>().addComponents(button("◀️", page - 1), button("▶️", page + 1))]
+			? [
+					new ActionRowBuilder<ButtonBuilder>().addComponents(
+						button("◀️", tr.dict.previous, page - 1),
+						button("▶️", tr.dict.next, page + 1),
+					),
+				]
 			: [];
 	return { content: "", embeds: [embed], components };
 }

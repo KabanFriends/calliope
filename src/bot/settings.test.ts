@@ -115,6 +115,8 @@ describe("/dict", () => {
 		} as unknown as ButtonInteraction<"cached">;
 		await dictionaryPageButton(click, ja, store);
 		expect(embedOf(updates[0]).description?.startsWith("`41.`")).toBe(true);
+		const row = updates[0]?.components?.[0]?.toJSON() as { components: { label: string }[] } | undefined;
+		expect(row?.components.map((b) => b.label)).toEqual([ja.dict.previous, ja.dict.next]);
 		expect(buttonsOf(updates[0])).toEqual([
 			[`${DICT_PAGE_BUTTON}2`, false],
 			[`${DICT_PAGE_BUTTON}4`, true],

@@ -39,7 +39,7 @@ describe("toDiscordPcm", () => {
 	const left = (pcm: Int16Array) => pcm.filter((_, i) => i % 2 === 0);
 
 	test("length, stereo duplication and DC gain", () => {
-		const pcm = toDiscordPcm(new Int16Array(100).fill(1000), 8000);
+		const pcm = toDiscordPcm(new Int16Array(100).fill(1000), 8000, "sinc");
 		expect(pcm.length).toBe(100 * 6 * 2);
 		for (let i = 0; i < pcm.length; i += 2) expect(pcm[i]).toBe(pcm[i + 1] as number);
 		// Away from the edges, a constant stays constant.
@@ -52,19 +52,28 @@ describe("toDiscordPcm", () => {
 		const input = Int16Array.from({ length: 480 }, (_, i) =>
 			Math.round(10000 * Math.sin((2 * Math.PI * freq * i) / rate)),
 		);
-		const out = left(toDiscordPcm(input, rate));
+		const out = left(toDiscordPcm(input, rate, "sinc"));
 		for (let n = 100; n < 860; n++) {
 			const expected = 10000 * Math.sin((2 * Math.PI * freq * n) / 48000);
 			expect(Math.abs((out[n] as number) - expected)).toBeLessThan(150);
 		}
 	});
 
-	test("gain clips instead of wrapping", () => {
-		const pcm = toDiscordPcm(new Int16Array(50).fill(30000), 24000, 2);
-		expect(Math.max(...pcm)).toBe(32767);
+	test("linear interpolation hits every input sample and the midpoints between them", () => {
+		const out = left(toDiscordPcm(Int16Array.from([0, 600, -600]), 8000, "linear"));
+		expect(out.length).toBe(18);
+		expect([out[0], out[3], out[6], out[9], out[12]]).toEqual([0, 300, 600, 0, -600]);
+		expect(out[17]).toBe(-600); // holds the last sample instead of fading to zero
+	});
+
+	test("sinc clips overshoot instead of wrapping", () => {
+		const input = Int16Array.from({ length: 50 }, (_, i) => (i % 2 ? 32767 : -32768));
+		const pcm = toDiscordPcm(input, 24000, "sinc");
+		expect(Math.max(...pcm)).toBeLessThanOrEqual(32767);
+		expect(Math.min(...pcm)).toBeGreaterThanOrEqual(-32768);
 	});
 
 	test("rejects non-integer ratios", () => {
-		expect(() => toDiscordPcm(new Int16Array(1), 44100)).toThrow();
+		expect(() => toDiscordPcm(new Int16Array(1), 44100, "linear")).toThrow();
 	});
 });

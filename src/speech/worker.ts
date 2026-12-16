@@ -1,6 +1,6 @@
 /// <reference lib="webworker" />
 // One per provider. All native calls (Mecari and the engine) happen here, never on the main thread.
-import { parseWav, toDiscordPcm } from "../audio/pcm.ts";
+import { parseWav, toDiscordPcm, type Upsampling } from "../audio/pcm.ts";
 import { buildSentences, type Sentence } from "../pronunciation/accent-phrase.ts";
 import { type Mecari, openMecari } from "../pronunciation/mecari.ts";
 import {
@@ -20,6 +20,7 @@ declare const self: Worker;
 type Engine = {
 	voices: VoiceOption[];
 	detail: string;
+	upsampling: Upsampling;
 	/** Returns a WAV, or undefined if the sentence has nothing this engine can pronounce. */
 	synthesize(sentence: Sentence, voice: Voice): Uint8Array | undefined;
 };
@@ -44,6 +45,7 @@ function aquestalkEngine(config: Extract<WorkerInit, { provider: "aquestalk" }>[
 	return {
 		voices: installedPresets(config.lib64Dir).map((preset) => ({ provider: "aquestalk", preset })),
 		detail: config.devKey ? "dev key set" : "evaluation mode",
+		upsampling: "linear",
 		synthesize(sentence, voice) {
 			if (voice.provider !== "aquestalk") throw new Error(`AquesTalk worker got a ${voice.provider} voice`);
 			const wavs = synthesize(sentence, voice.preset, voice.speed);
@@ -61,6 +63,7 @@ function voicevoxEngine(config: Extract<WorkerInit, { provider: "voicevox" }>["v
 			speaker: s.speaker,
 			style: s.name,
 		})),
+		upsampling: "sinc",
 		detail: `${voicevox.gpu ? "GPU" : "CPU"} (requested ${config.acceleration}), ${voicevox.styles.size} styles`,
 		synthesize(sentence, voice) {
 			if (voice.provider !== "voicevox") throw new Error(`VOICEVOX worker got a ${voice.provider} voice`);
@@ -133,7 +136,7 @@ async function speak(id: number, text: string, voice: Voice) {
 		const wav = engine.synthesize(sentence, voice);
 		if (!wav) continue;
 		const { samples, sampleRate } = parseWav(wav);
-		const pcm = toDiscordPcm(samples, sampleRate);
+		const pcm = toDiscordPcm(samples, sampleRate, engine.upsampling);
 		post({ type: "audio", id, pcm }, [pcm.buffer]);
 	}
 }

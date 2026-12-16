@@ -23,8 +23,15 @@ describe("readableContent", () => {
 		expect(read("犯人は||ヤス||")).toBe("犯人は<ネタバレ>");
 	});
 
-	test("removes custom emoji and twemoji", () => {
-		expect(read(`草<:pog:423456789012345678>😀`)).toBe("草");
+	test("keeps Unicode emoji for Mecari, without skin tones", () => {
+		expect(read("草😀")).toBe("草😀");
+		expect(read("了解👍🏽")).toBe("了解👍");
+		expect(read("🇯🇵")).toBe("🇯🇵");
+	});
+
+	test("reads custom emoji by name, underscores as spaces", () => {
+		expect(read("草<:pepe_laugh:423456789012345678>")).toBe("草 pepe laugh ");
+		expect(read("<a:party_blob:423456789012345679>")).toBe(" party blob ");
 	});
 
 	test("omits bare URLs but reads link text", () => {

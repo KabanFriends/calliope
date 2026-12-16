@@ -111,13 +111,27 @@ export async function dictionary(interaction: Command, tr: Catalog, store: Store
 			if (index === -1 && entries.length >= DICT_LIMITS.entries)
 				return void (await interaction.reply({ content: t.full(DICT_LIMITS.entries), ...ephemeral }));
 			const position = store.putDictionaryEntry(guildId, word, reading) + 1;
-			const content = (index === -1 ? t.added : t.updated)(shown, reading, position);
-			return void (await interaction.reply({ content }));
+			const embed = new EmbedBuilder()
+				.setColor(Colors.Gold)
+				.setTitle(index === -1 ? t.added : t.updated)
+				.addFields(
+					{ name: t.word, value: escapeMarkdown(word), inline: true },
+					{ name: t.reading, value: reading, inline: true },
+					{ name: t.priority, value: `${position} / ${entries.length + (index === -1 ? 1 : 0)}`, inline: true },
+				);
+			return void (await interaction.reply({ embeds: [embed] }));
 		}
 		case "remove":
 			if (!store.removeDictionaryEntry(guildId, word))
 				return void (await interaction.reply({ content: t.notFound(shown), ...ephemeral }));
-			return void (await interaction.reply({ content: t.removed(shown) }));
+			return void (await interaction.reply({
+				embeds: [
+					new EmbedBuilder()
+						.setColor(Colors.Gold)
+						.setTitle(t.removed)
+						.addFields({ name: t.word, value: escapeMarkdown(word) }),
+				],
+			}));
 		case "move": {
 			if (index === -1) return void (await interaction.reply({ content: t.notFound(shown), ...ephemeral }));
 			const position = Math.min(interaction.options.getInteger("position", true), entries.length);

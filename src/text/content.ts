@@ -1,5 +1,6 @@
 // Port of getReadableContents from the previous bot (.ref/discord-talk-bot/src/text/content.ts),
-// speech mode only (URLs omitted, twemoji removed).
+// speech mode only (URLs omitted). Unlike the reference, emoji are read: Mecari verbalizes Unicode emoji itself
+// (😀 → にっこりわらう), and custom emoji are read by name.
 import parse from "discord-markdown-parser";
 
 type SingleASTNode = ReturnType<typeof parse>[number];
@@ -16,6 +17,8 @@ export type MessageContent = {
 	readonly content: string;
 	readonly attachments: readonly { readonly contentType: string | null }[];
 };
+
+const SKIN_TONES = /[\u{1F3FB}-\u{1F3FF}]/gu;
 
 export function readableContent(message: MessageContent, mentions: MentionResolver, now = new Date()): string {
 	if (message.content) {
@@ -43,7 +46,12 @@ function extract(nodes: SingleASTNode[], mentions: MentionResolver, now: Date): 
 				parts.push("<ネタバレ>");
 				continue;
 			case "emoji":
+				// Mecari reads "_" as アンダーバー.
+				parts.push(` ${node.name.replaceAll("_", " ")} `);
+				continue;
 			case "twemoji":
+				// Mecari would also read the tone (👍🏽 → さむずあっぷ ちゅーかんのはだいろ).
+				parts.push(node.name.replace(SKIN_TONES, ""));
 				continue;
 			case "url":
 				if (isBareUrl(node)) {

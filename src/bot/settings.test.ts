@@ -41,10 +41,13 @@ describe("/dict", () => {
 
 	test("add, update, move, list and remove", async () => {
 		const store = openStore(":memory:");
-		expect((await run(store, "add", { word: "Calliope", reading: "かりおぺ" }))?.content).toContain("1 番目");
-		await run(store, "add", { word: "bot", reading: "ボット" });
-		const updated = await run(store, "add", { word: "ＣＡＬＬＩＯＰＥ", reading: "カリオペー" });
-		expect(updated?.content).toContain("読みを「カリオペー」に変更");
+		const added = embedOf(await run(store, "add", { word: "Calliope", reading: "かりおぺ" }));
+		expect(added.title).toBe(ja.dict.added);
+		expect(added.fields?.map((f) => f.value)).toEqual(["calliope", "カリオペ", "1 / 1"]);
+		expect(embedOf(await run(store, "add", { word: "bot", reading: "ボット" })).fields?.[2]?.value).toBe("2 / 2");
+		const updated = embedOf(await run(store, "add", { word: "ＣＡＬＬＩＯＰＥ", reading: "カリオペー" }));
+		expect(updated.title).toBe(ja.dict.updated);
+		expect(updated.fields?.map((f) => f.value)).toEqual(["calliope", "カリオペー", "1 / 2"]);
 		expect(store.dictionary(GUILD)).toEqual([
 			{ surface: "calliope", reading: "カリオペー" },
 			{ surface: "bot", reading: "ボット" },
@@ -58,7 +61,9 @@ describe("/dict", () => {
 		expect(list?.flags).toBeDefined();
 		expect(embedOf(list).description).toBe("`1.` bot → ボット\n`2.` calliope → カリオペー");
 
-		expect((await run(store, "remove", { word: "bot" }))?.content).toContain("削除しました");
+		const removed = embedOf(await run(store, "remove", { word: "bot" }));
+		expect(removed.title).toBe(ja.dict.removed);
+		expect(removed.fields?.map((f) => f.value)).toEqual(["bot"]);
 		expect((await run(store, "remove", { word: "bot" }))?.content).toContain("ありません");
 		expect(store.dictionary(GUILD)).toHaveLength(1);
 	});

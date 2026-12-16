@@ -27,11 +27,12 @@ export const ja = {
 		off: "オフ",
 	},
 	dict: {
-		added: (word: string, reading: string, position: number) =>
-			`辞書の ${position} 番目に「${word}」→「${reading}」を登録しました。`,
-		updated: (word: string, reading: string, position: number) =>
-			`辞書の ${position} 番目「${word}」の読みを「${reading}」に変更しました。`,
-		removed: (word: string) => `辞書から「${word}」を削除しました。`,
+		added: "単語を登録しました",
+		updated: "読みを変更しました",
+		removed: "単語を削除しました",
+		word: "単語",
+		reading: "読み",
+		priority: "優先順位",
 		moved: (word: string, position: number) => `「${word}」を辞書の ${position} 番目に移動しました。`,
 		title: "辞書",
 		empty: "辞書は空です。「/dict add」で登録できます。",

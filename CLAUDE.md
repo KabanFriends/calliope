@@ -87,6 +87,7 @@ Every utterance, whether a chat message or a join/leave announcement, goes throu
    - `@everyone`/`@here` kept; user → `@` + member display name (fall back to user display name, then `@ユーザー`); channel → `#name` (else `#チャンネル`); role → `@name` (else `@ロール`).
    - timestamps (`<t:…:fmt>`) in JST: `t` `<H時m分>`, `T` `<H時m分s秒>`, `d`/`D` `<YYYY年M月D日>`, `f`/none `<YYYY年M月D日 H時m分>`, `F` adds `X曜日`, `R` relative (`<N秒|分|時間|日|ヶ月|年前/後>`, thresholds 60 s / 1 h / 1 d / 30 d / 365 d).
    - other nodes: recurse into `content`.
+   - stickers → each name in `<…>` (`_` as spaces), after the text, or alone when there is none (instead of the attachment placeholders below).
    - empty content: first attachment's MIME → `<画像>` / `<動画>` / `<音声>`, otherwise `<添付ファイル>`; no attachments → `<添付データ>`.
 
    Two deliberate fixes over the reference: format timestamps with `Intl` in `Asia/Tokyo` instead of shifting the `Date` by +9 h (that only works on a UTC host), and compute `R` from the real timestamp (the reference measured it from the shifted date, so it was off by 9 hours). Take mention lookups as a plain resolver argument rather than a discord.js `Message`, so the normalizer stays unit-testable. Then enforce a length cap and prepend the username if the server setting is on.

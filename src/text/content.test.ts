@@ -11,7 +11,8 @@ const mentions: MentionResolver = {
 	role: (id) => (id === ROLE ? "管理者" : undefined),
 };
 
-const read = (content: string, now?: Date) => readableContent({ content, attachments: [] }, mentions, now);
+const read = (content: string, now?: Date) =>
+	readableContent({ content, attachments: [], stickers: [] }, mentions, now);
 
 describe("readableContent", () => {
 	test("keeps plain text and markdown content", () => {
@@ -83,7 +84,10 @@ describe("readableContent", () => {
 
 	describe("messages without text", () => {
 		const attach = (...types: (string | null)[]) =>
-			readableContent({ content: "", attachments: types.map((contentType) => ({ contentType })) }, mentions);
+			readableContent(
+				{ content: "", attachments: types.map((contentType) => ({ contentType })), stickers: [] },
+				mentions,
+			);
 		test.each([
 			[["image/png"], "<画像>"],
 			[["video/mp4"], "<動画>"],
@@ -96,6 +100,18 @@ describe("readableContent", () => {
 		});
 		test("no attachments", () => {
 			expect(attach()).toBe("<添付データ>");
+		});
+	});
+
+	describe("stickers", () => {
+		const sticker = (content: string, ...stickers: string[]) =>
+			readableContent({ content, attachments: [], stickers }, mentions);
+		test("read by name instead of a placeholder", () => {
+			expect(sticker("", "ずんだもん_おはよう")).toBe("<ずんだもん おはよう>");
+			expect(sticker("", "a", "b")).toBe("<a><b>");
+		});
+		test("read after the text", () => {
+			expect(sticker("おはよう", "Wumpus")).toBe("おはよう<Wumpus>");
 		});
 	});
 });

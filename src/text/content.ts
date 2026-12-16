@@ -16,14 +16,20 @@ export type MentionResolver = {
 export type MessageContent = {
 	readonly content: string;
 	readonly attachments: readonly { readonly contentType: string | null }[];
+	/** Names of the stickers sent with the message. */
+	readonly stickers: readonly string[];
 };
 
 const SKIN_TONES = /[\u{1F3FB}-\u{1F3FF}]/gu;
 
 export function readableContent(message: MessageContent, mentions: MentionResolver, now = new Date()): string {
+	// Read after the text, each in <> like the other placeholders so it stands apart; `_` as a space, as for custom
+	// emoji, because Mecari reads it アンダーバー.
+	const stickers = message.stickers.map((name) => `<${name.replaceAll("_", " ")}>`).join("");
 	if (message.content) {
-		return extract(parse(message.content, "extended"), mentions, now).join("");
+		return extract(parse(message.content, "extended"), mentions, now).join("") + stickers;
 	}
+	if (stickers) return stickers;
 	for (const { contentType } of message.attachments) {
 		if (contentType?.startsWith("image/")) return "<画像>";
 		if (contentType?.startsWith("video")) return "<動画>";

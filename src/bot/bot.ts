@@ -212,7 +212,11 @@ export async function startBot(config: Config, store: Store, speech: Speech): Pr
 		const tr = catalogs[settings.language];
 		const guild = message.guild;
 		let text = readableContent(
-			{ content: message.content, attachments: [...message.attachments.values()] },
+			{
+				content: message.content,
+				attachments: [...message.attachments.values()],
+				stickers: message.stickers.map((s) => s.name),
+			},
 			{
 				user: (id) => message.mentions.members?.get(id)?.displayName ?? message.mentions.users.get(id)?.displayName,
 				channel: (id) => guild.channels.cache.get(id)?.name,

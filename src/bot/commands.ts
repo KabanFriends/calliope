@@ -38,8 +38,8 @@ export const COMMANDS: RESTPostAPIChatInputApplicationCommandsJSONBody[] = [
 			option
 				.setName("channel")
 				.setNameLocalizations({ ja: "チャンネル" })
-				.setDescription("Channel to read (default: the voice channel's own chat)")
-				.setDescriptionLocalizations({ ja: "読み上げるチャンネル（省略時はボイスチャンネルのチャット）" })
+				.setDescription("Channel to read")
+				.setDescriptionLocalizations({ ja: "読み上げるチャンネル" })
 				.addChannelTypes(...READABLE_CHANNEL_TYPES),
 		)
 		.toJSON(),
@@ -76,8 +76,8 @@ export const COMMANDS: RESTPostAPIChatInputApplicationCommandsJSONBody[] = [
 			o
 				.setName("speed")
 				.setNameLocalizations({ ja: "速さ" })
-				.setDescription("Percent of normal (VOICEVOX 50–200, AquesTalk 50–300)")
-				.setDescriptionLocalizations({ ja: "標準を100とした割合（VOICEVOX 50〜200、AquesTalk 50〜300）" })
+				.setDescription("Percent of normal (VOICEVOX:50-200, Yukkuri:50-300)")
+				.setDescriptionLocalizations({ ja: "標準を100とした割合（VOICEVOX:50〜200、ゆっくり:50〜300）" })
 				.setMinValue(PARAM_BOUNDS.speed.min)
 				.setMaxValue(PARAM_BOUNDS.speed.max),
 		)
@@ -85,8 +85,8 @@ export const COMMANDS: RESTPostAPIChatInputApplicationCommandsJSONBody[] = [
 			o
 				.setName("pitch")
 				.setNameLocalizations({ ja: "高さ" })
-				.setDescription("−15 to 15, 0 is normal (VOICEVOX only)")
-				.setDescriptionLocalizations({ ja: "−15〜15、0が標準（VOICEVOXのみ）" })
+				.setDescription("-15 to 15, 0 is normal (VOICEVOX only)")
+				.setDescriptionLocalizations({ ja: "-15〜15、0が標準（VOICEVOXのみ）" })
 				.setMinValue(PARAM_BOUNDS.pitch.min)
 				.setMaxValue(PARAM_BOUNDS.pitch.max),
 		)
@@ -94,7 +94,7 @@ export const COMMANDS: RESTPostAPIChatInputApplicationCommandsJSONBody[] = [
 			o
 				.setName("intonation")
 				.setNameLocalizations({ ja: "抑揚" })
-				.setDescription("Percent of normal, 0–200 (VOICEVOX only)")
+				.setDescription("Percent of normal, 0-200 (VOICEVOX only)")
 				.setDescriptionLocalizations({ ja: "標準を100とした割合、0〜200（VOICEVOXのみ）" })
 				.setMinValue(PARAM_BOUNDS.intonation.min)
 				.setMaxValue(PARAM_BOUNDS.intonation.max),
@@ -103,7 +103,7 @@ export const COMMANDS: RESTPostAPIChatInputApplicationCommandsJSONBody[] = [
 			o
 				.setName("volume")
 				.setNameLocalizations({ ja: "音量" })
-				.setDescription("Percent of normal, 0–200 (VOICEVOX only)")
+				.setDescription("Percent of normal, 0-200 (VOICEVOX only)")
 				.setDescriptionLocalizations({ ja: "標準を100とした割合、0〜200（VOICEVOXのみ）" })
 				.setMinValue(PARAM_BOUNDS.volume.min)
 				.setMaxValue(PARAM_BOUNDS.volume.max),
@@ -159,7 +159,7 @@ export const COMMANDS: RESTPostAPIChatInputApplicationCommandsJSONBody[] = [
 				.setName("add")
 				.setNameLocalizations({ ja: "登録" })
 				.setDescription("Add a word, or change its reading")
-				.setDescriptionLocalizations({ ja: "語を登録、または読みを変更します" })
+				.setDescriptionLocalizations({ ja: "単語を登録、または読みを変更します" })
 				.addStringOption((o) => wordOption(o).setAutocomplete(false))
 				.addStringOption((o) =>
 					o
@@ -176,7 +176,7 @@ export const COMMANDS: RESTPostAPIChatInputApplicationCommandsJSONBody[] = [
 				.setName("remove")
 				.setNameLocalizations({ ja: "削除" })
 				.setDescription("Remove a word")
-				.setDescriptionLocalizations({ ja: "語を削除します" })
+				.setDescriptionLocalizations({ ja: "単語を削除します" })
 				.addStringOption(wordOption),
 		)
 		.addSubcommand((sub) =>
@@ -184,7 +184,7 @@ export const COMMANDS: RESTPostAPIChatInputApplicationCommandsJSONBody[] = [
 				.setName("move")
 				.setNameLocalizations({ ja: "移動" })
 				.setDescription("Change a word's priority (position 1 wins overlaps)")
-				.setDescriptionLocalizations({ ja: "語の優先順位を変えます（1番目が最優先）" })
+				.setDescriptionLocalizations({ ja: "単語の優先順位を変えます（1番目が最優先）" })
 				.addStringOption(wordOption)
 				.addIntegerOption((o) =>
 					o
@@ -201,7 +201,7 @@ export const COMMANDS: RESTPostAPIChatInputApplicationCommandsJSONBody[] = [
 				.setName("list")
 				.setNameLocalizations({ ja: "一覧" })
 				.setDescription("Show the dictionary in priority order")
-				.setDescriptionLocalizations({ ja: "辞書を優先順に表示します" })
+				.setDescriptionLocalizations({ ja: "登録した単語の一覧を表示します" })
 				.addIntegerOption((o) =>
 					o
 						.setName("page")
@@ -218,7 +218,7 @@ export const COMMANDS: RESTPostAPIChatInputApplicationCommandsJSONBody[] = [
 function wordOption(option: SlashCommandStringOption) {
 	return option
 		.setName("word")
-		.setNameLocalizations({ ja: "語" })
+		.setNameLocalizations({ ja: "単語" })
 		.setDescription("The word as written in messages")
 		.setDescriptionLocalizations({ ja: "メッセージ中の表記" })
 		.setRequired(true)

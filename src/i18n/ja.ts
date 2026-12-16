@@ -35,10 +35,9 @@ export const ja = {
 		moved: (word: string, position: number) => `「${word}」を辞書の ${position} 番目に移動しました。`,
 		title: "辞書",
 		empty: "辞書は空です。「/dict add」で登録できます。",
-		page: (page: number, pages: number, total: number) =>
-			`${page} / ${pages} ページ（全 ${total} 件）・上にある語ほど優先`,
-		invalidReading: "読みはひらがな・カタカナ・ーで入力してください。",
-		invalidWord: (max: number) => `語は 1〜${max} 文字で入力してください。`,
+		page: (page: number, pages: number, total: number) => `${page} / ${pages} ページ（全 ${total} 件）`,
+		invalidReading: "読みはひらがな・カタカナで入力してください。",
+		invalidWord: (max: number) => `単語は 1〜${max} 文字で入力してください。`,
 		full: (max: number) => `辞書には最大 ${max} 件まで登録できます。`,
 		notFound: (word: string) => `辞書に「${word}」はありません。`,
 	},
@@ -55,7 +54,7 @@ export const ja = {
 		joined: (name: string) => `${name}さんが入室しました`,
 		left: (name: string) => `${name}さんが退室しました`,
 		connected: "接続しました",
-		truncated: "、以下略",
+		truncated: "、以下省略",
 	},
 };
 

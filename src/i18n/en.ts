@@ -35,7 +35,7 @@ export const en: Catalog = {
 		title: "Dictionary",
 		empty: "The dictionary is empty. Add words with /dict add.",
 		page: (page, pages, total) => `Page ${page} of ${pages} (${total} words) · higher entries win`,
-		invalidReading: "Write the reading in hiragana, katakana and ー only.",
+		invalidReading: "Write the reading in hiragana and katakana only.",
 		invalidWord: (max) => `Words must be 1 to ${max} characters.`,
 		full: (max) => `The dictionary holds at most ${max} words.`,
 		notFound: (word) => `"${word}" is not in the dictionary.`,
@@ -53,6 +53,6 @@ export const en: Catalog = {
 		joined: (name) => `${name}さんが入室しました`,
 		left: (name) => `${name}さんが退室しました`,
 		connected: "接続しました",
-		truncated: "、以下略",
+		truncated: "、以下省略",
 	},
 };

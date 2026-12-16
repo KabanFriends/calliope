@@ -77,15 +77,15 @@ export async function serverSettings(interaction: Command, store: Store) {
 		: store.guildSettings(interaction.guildId);
 	// Replies in the language just chosen.
 	const tr = catalogs[settings.language].settings;
-	const onOff = (value: boolean) => (value ? tr.on : tr.off);
+	const onOff = (value: boolean) => (value ? `✅ ${tr.on}` : `❌ ${tr.off}`);
 	const embed = new EmbedBuilder()
 		.setColor(Colors.Gold)
 		.setTitle(changed ? tr.updated : tr.title)
 		.addFields(
-			{ name: tr.language, value: settings.language === "ja" ? "日本語" : "English", inline: true },
-			{ name: tr.readUsername, value: onOff(settings.readUsername), inline: true },
-			{ name: tr.announceVoiceState, value: onOff(settings.announceVoiceState), inline: true },
-			{ name: tr.maxLength, value: String(settings.maxLength), inline: true },
+			{ name: tr.language, value: settings.language === "ja" ? "日本語" : "English" },
+			{ name: tr.readUsername, value: onOff(settings.readUsername) },
+			{ name: tr.announceVoiceState, value: onOff(settings.announceVoiceState) },
+			{ name: tr.maxLength, value: String(settings.maxLength) },
 		);
 	// A change affects everyone, so it is shown to everyone; merely looking is private.
 	await interaction.reply({ embeds: [embed], ...(changed ? {} : ephemeral) });

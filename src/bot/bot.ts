@@ -121,8 +121,8 @@ export async function startBot(config: Config, store: Store, speech: Speech): Pr
 			embeds: [
 				embed(tr.join.title)
 					.addFields(
-						{ name: tr.join.voiceChannel, value: voice.toString(), inline: true },
-						{ name: tr.join.textChannel, value: text.toString(), inline: true },
+						{ name: `🔊 ${tr.join.voiceChannel}`, value: voice.toString(), inline: true },
+						{ name: `💬 ${tr.join.textChannel}`, value: text.toString(), inline: true },
 					)
 					.setFooter({ text: tr.join.hint }),
 			],

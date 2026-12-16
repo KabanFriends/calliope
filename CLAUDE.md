@@ -128,6 +128,8 @@ Target VOICEVOX CORE 0.17.x (C API, header `voicevox_core.h`). Get it with the o
 
 AquesTalk1 and VOICEVOX expose different parameters (AquesTalk1: preset + speed only; VOICEVOX: speaker/style IDs, speed, pitch, intonation, volume). Store per-user settings as a discriminated union keyed by provider, validated at load. Do not flatten them into one shared parameter set.
 
+A user with no voice configuration gets a **random voice** the first time the bot needs one. It is picked uniformly from all available voices (every AquesTalk1 preset and every VOICEVOX style that is installed), with default parameters, and **persisted immediately**, so the user keeps the same voice until they change it.
+
 ### Localization
 
 Two separate mechanisms:

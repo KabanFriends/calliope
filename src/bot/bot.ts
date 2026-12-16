@@ -292,6 +292,13 @@ export async function startBot(config: Config, store: Store, speech: Speech): Pr
 		const session = sessions.get(reaction.message.guildId);
 		if (session && session.currentMessageId === reaction.message.id) session.skipAll();
 	});
+	client.on(Events.MessageDelete, (message) => {
+		if (message.guildId) sessions.get(message.guildId)?.forget(message.id);
+	});
+	client.on(Events.MessageBulkDelete, (messages, channel) => {
+		const session = sessions.get(channel.guildId);
+		if (session) for (const id of messages.keys()) session.forget(id);
+	});
 	client.on(Events.VoiceStateUpdate, (before, after) => {
 		try {
 			onVoiceState(before, after);

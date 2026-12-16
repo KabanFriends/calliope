@@ -17,6 +17,12 @@ export type Utterance = { text: string; voice: Voice; messageId?: string };
 type Item = Utterance & { stream: PassThrough; abort: AbortController };
 
 /**
+ * Played in place of a message that is cut off. Stopping the player abruptly leaves listeners' Opus decoders to
+ * conceal the missing packets, which they do by fading the last voice out; real silent frames end it cleanly.
+ */
+const CUT_SILENCE = new Uint8Array((48_000 * 2 * 2 * 200) / 1000); // 200 ms of 48 kHz 16-bit stereo
+
+/**
  * A guild's voice connection and its playback queue. Items start synthesizing as soon as they are queued (each
  * provider worker serializes its own requests) but play strictly in queue order, each as one continuous stream.
  */
@@ -27,7 +33,8 @@ export class GuildSession {
 		behaviors: { maxMissedFrames: 30_000 / 20 },
 	});
 	readonly #queue: Item[] = [];
-	#current: Item | undefined;
+	/** What the player is playing: a queued item, the silence after a cut, or nothing. */
+	#current: Item | "silence" | undefined;
 	#destroyed = false;
 
 	constructor(
@@ -57,7 +64,7 @@ export class GuildSession {
 
 	/** The message currently being read, if any. */
 	get currentMessageId(): string | undefined {
-		return this.#current?.messageId;
+		return typeof this.#current === "object" ? this.#current.messageId : undefined;
 	}
 
 	enqueue(utterance: Utterance) {
@@ -71,8 +78,15 @@ export class GuildSession {
 	/** Stops the current message and drops everything queued. */
 	skipAll() {
 		for (const item of this.#queue.splice(0)) this.#cancel(item);
-		if (this.#current) this.#cancel(this.#current);
-		this.#player.stop(true);
+		this.#cut();
+	}
+
+	/** Forgets a deleted message: stops reading it if it is playing (then goes on), or drops it from the queue. */
+	forget(messageId: string) {
+		const index = this.#queue.findIndex((item) => item.messageId === messageId);
+		const [queued] = index === -1 ? [] : this.#queue.splice(index, 1);
+		if (queued) this.#cancel(queued);
+		if (this.currentMessageId === messageId) this.#cut();
 	}
 
 	/** `reason` is logged, so an unexpected leave can be traced. */
@@ -80,8 +94,10 @@ export class GuildSession {
 		if (this.#destroyed) return;
 		this.#destroyed = true;
 		console.log(`[${this.guildId}] left ${this.voiceChannelId}: ${reason}`);
-		this.skipAll();
+		for (const item of this.#queue.splice(0)) this.#cancel(item);
+		if (typeof this.#current === "object") this.#cancel(this.#current);
 		this.#player.removeAllListeners();
+		this.#player.stop(true);
 		if (this.connection.state.status !== VoiceConnectionStatus.Destroyed) this.connection.destroy();
 		this.onDestroyed();
 	}
@@ -102,6 +118,17 @@ export class GuildSession {
 	#cancel(item: Item) {
 		item.abort.abort();
 		item.stream.destroy();
+	}
+
+	/** Cuts off the playing message with a moment of silence; the queue resumes when the silence ends. */
+	#cut() {
+		if (typeof this.#current !== "object") return;
+		this.#cancel(this.#current);
+		this.#current = "silence";
+		const silence = new PassThrough();
+		silence.end(CUT_SILENCE);
+		// Replacing the resource does not pass through Idle, so the queue waits for the silence to finish.
+		this.#player.play(createAudioResource(silence, { inputType: StreamType.Raw }));
 	}
 
 	#playNext() {

@@ -1,13 +1,17 @@
 import { expect, test } from "bun:test";
-import { readLaughter } from "./laughter.ts";
+import { MAX_LAUGHS, readLaughter } from "./laughter.ts";
 
-test("standalone runs of w become one 笑", () => {
-	expect(readLaughter("それなw")).toBe("それな笑");
-	expect(readLaughter("草wwwwwwww")).toBe("草笑");
-	expect(readLaughter("はいw了解")).toBe("はい笑了解");
-	expect(readLaughter("w")).toBe("笑");
-	expect(readLaughter("いいね ww 最高")).toBe("いいね 笑 最高");
-	expect(readLaughter("おはようw\nまたねww")).toBe("おはよう笑\nまたね笑");
+test("standalone runs of w become one わら per w", () => {
+	expect(readLaughter("それなw")).toBe("それなわら");
+	expect(readLaughter("草www")).toBe("草わらわらわら");
+	expect(readLaughter("はいw了解")).toBe("はいわら了解");
+	expect(readLaughter("w")).toBe("わら");
+	expect(readLaughter("いいね ww 最高")).toBe("いいね わらわら 最高");
+	expect(readLaughter("おはようw\nまたねww")).toBe("おはようわら\nまたねわらわら");
+});
+
+test("long runs stop at the cap", () => {
+	expect(readLaughter("w".repeat(20))).toBe("わら".repeat(MAX_LAUGHS));
 });
 
 test("w inside Latin words or beside digits stays a letter", () => {

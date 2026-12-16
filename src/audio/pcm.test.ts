@@ -66,6 +66,12 @@ describe("toDiscordPcm", () => {
 		expect(out[17]).toBe(-600); // holds the last sample instead of fading to zero
 	});
 
+	test("gain scales and clips instead of wrapping", () => {
+		const out = left(toDiscordPcm(Int16Array.from([1000, 20000]), 24000, "linear", 2));
+		expect(out[0]).toBe(2000);
+		expect(Math.max(...out)).toBe(32767);
+	});
+
 	test("sinc clips overshoot instead of wrapping", () => {
 		const input = Int16Array.from({ length: 50 }, (_, i) => (i % 2 ? 32767 : -32768));
 		const pcm = toDiscordPcm(input, 24000, "sinc");

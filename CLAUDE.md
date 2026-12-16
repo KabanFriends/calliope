@@ -25,7 +25,7 @@ Calliope is a self-hosted Japanese text-to-speech bot for Discord. It joins a vo
 | Native interop | `bun:ffi` against C ABIs, called only from Worker threads |
 | Pronunciation | Mecari (C++20, Bazel, clang-only) wrapped by our own C ABI shim, using the `mecari_prons_pitch.bin` model (pronunciation, e.g. は→わ, plus accent phrases) |
 | Voice providers | AquesTalk1 Linux **1.7.1** evaluation SDK (`AquesTalk_Synthe_Utf8`; chosen over 2.0 because 2.0 changed the voice audibly; the code also works with 2.0) and VOICEVOX CORE 0.17 C API, both loaded via `bun:ffi` without extra glue |
-| Audio | No ffmpeg. The worker upsamples each sentence (AquesTalk1 8 kHz, VOICEVOX 24 kHz, both 16-bit mono WAV) by an integer factor to 48 kHz stereo (`src/audio/pcm.ts`): VOICEVOX with a polyphase windowed-sinc filter, AquesTalk1 with linear interpolation, because the sinc filter removes the faint images above 4 kHz and the voice then sounds muddy next to the ゆっくり users know from other bots. The result is played as `StreamType.Raw`, so only Opus encoding (@discordjs/opus) remains. This avoids spawning an ffmpeg process per message. |
+| Audio | No ffmpeg. The worker upsamples each sentence (AquesTalk1 8 kHz, VOICEVOX 24 kHz, both 16-bit mono WAV) by an integer factor to 48 kHz stereo (`src/audio/pcm.ts`): VOICEVOX with a polyphase windowed-sinc filter, AquesTalk1 with linear interpolation, because the sinc filter removes the faint images above 4 kHz and the voice then sounds muddy next to the ゆっくり users know from other bots. AquesTalk1 presets are also turned down, per preset, to VOICEVOX's median loudness (`gain.generated.ts`, BS.1770 meter in `src/audio/loudness.ts`); out of the box they are 3–10 dB louder. The result is played as `StreamType.Raw`, so only Opus encoding (@discordjs/opus) remains. This avoids spawning an ffmpeg process per message. |
 | Storage | SQLite (`bun:sqlite`) + Drizzle ORM, migrations via drizzle-kit |
 | Lint/format | Biome |
 | Tests | `bun test` (TS), `bazel test` (native shim) |
@@ -52,6 +52,7 @@ bun scripts/voicevox-bench.ts [cpu|gpu] [threads] [vvm] [style]  # VOICEVOX timi
 bun scripts/notation-check.ts [file]  # text → Mecari → both renderers → both real engines; reports rejected input
 bun scripts/probe-moras.ts           # regenerate src/providers/*/moras.generated.ts from the engines
 bun scripts/speech-smoke.ts [text]   # real workers end to end: timings, abort, writes native/out/speech-*.wav
+bun scripts/calibrate-loudness.ts     # measure every voice, regenerate the AquesTalk1 per-preset gain table
 
 docker compose up --build            # the supported way to run the full bot
 ```

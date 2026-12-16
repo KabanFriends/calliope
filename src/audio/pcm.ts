@@ -67,13 +67,16 @@ function polyphase(factor: number): Float64Array[] {
  */
 export type Upsampling = "sinc" | "linear";
 
-/** Upsamples mono PCM to Discord's 48 kHz stereo. The input rate must divide 48000 (AquesTalk 8k, VOICEVOX 24k). */
-export function toDiscordPcm(samples: Int16Array, sampleRate: number, method: Upsampling): Int16Array {
+/**
+ * Upsamples mono PCM to Discord's 48 kHz stereo, scaled by `gain` and clipped. The input rate must divide 48000
+ * (AquesTalk 8k, VOICEVOX 24k).
+ */
+export function toDiscordPcm(samples: Int16Array, sampleRate: number, method: Upsampling, gain = 1): Int16Array {
 	const factor = DISCORD_SAMPLE_RATE / sampleRate;
 	if (!Number.isInteger(factor) || factor < 1) throw new Error(`cannot upsample ${sampleRate} Hz to 48 kHz`);
 	const out = new Int16Array(samples.length * factor * 2);
 	const emit = (index: number, value: number) => {
-		const v = Math.max(-32768, Math.min(32767, Math.round(value)));
+		const v = Math.max(-32768, Math.min(32767, Math.round(value * gain)));
 		out[index * 2] = v;
 		out[index * 2 + 1] = v;
 	};

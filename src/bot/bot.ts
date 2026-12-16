@@ -22,16 +22,15 @@ import { defaultVoice, type Voice } from "../speech/voice.ts";
 import { chooseVoice, findVoiceOption, optionOf, searchVoices, voiceKey, voiceLabel } from "../speech/voice-options.ts";
 import { readableContent } from "../text/content.ts";
 import { applyDictionary } from "../text/dictionary.ts";
-import { COMMANDS, READABLE_CHANNEL_TYPES } from "./commands.ts";
+import { COMMANDS, MAX_CHOICES, READABLE_CHANNEL_TYPES } from "./commands.ts";
 import { GuildSession } from "./session.ts";
+import { dictionary, dictionaryAutocomplete, type SettingsContext, serverSettings, voiceSettings } from "./settings.ts";
 
 const SKIP_MESSAGE = "s";
 const SKIP_REACTION = "⏩";
 const IGNORE_PREFIX = ";";
 /** Prefixed to the current voice in /setvoice suggestions. */
 const CURRENT_MARK = "✅";
-/** Discord's limit on autocomplete suggestions. */
-const MAX_CHOICES = 25;
 /** ずんだもん ノーマル. */
 const BOT_VOICEVOX_STYLE = 3;
 
@@ -71,6 +70,8 @@ export async function startBot(config: Config, store: Store, speech: Speech): Pr
 			preset: "f1",
 		},
 	);
+
+	const settingsContext: SettingsContext = { store, voices: speech.voices, voiceFor };
 
 	const speak = (session: GuildSession, voice: Voice, text: string, messageId?: string) => {
 		const spoken = applyDictionary(text, store.dictionary(session.guildId));
@@ -155,6 +156,12 @@ export async function startBot(config: Config, store: Store, speech: Speech): Pr
 					return void (await interaction.reply({ content: tr.errors.notConnected, flags: MessageFlags.Ephemeral }));
 				session.skipAll();
 				return void (await interaction.reply({ content: tr.skip.done, flags: MessageFlags.Ephemeral }));
+			case "voicesettings":
+				return voiceSettings(interaction, tr, settingsContext);
+			case "settings":
+				return serverSettings(interaction, store);
+			case "dict":
+				return dictionary(interaction, tr, store);
 		}
 	}
 
@@ -162,7 +169,7 @@ export async function startBot(config: Config, store: Store, speech: Speech): Pr
 	 * Suggests voices for /setvoice. The user's current voice is marked ✅ wherever it appears, and comes first when
 	 * nothing is typed yet.
 	 */
-	async function onAutocomplete(interaction: AutocompleteInteraction) {
+	async function voiceAutocomplete(interaction: AutocompleteInteraction) {
 		const query = interaction.options.getFocused();
 		const current = store.voice(interaction.user.id);
 		const currentOption = current ? optionOf(speech.voices, current) : undefined;
@@ -239,7 +246,12 @@ export async function startBot(config: Config, store: Store, speech: Speech): Pr
 
 	client.on(Events.InteractionCreate, async (interaction) => {
 		if (interaction.isAutocomplete()) {
-			await onAutocomplete(interaction).catch((error) => console.error("autocomplete failed:", error));
+			if (!interaction.inCachedGuild()) return;
+			const respond =
+				interaction.commandName === "dict"
+					? dictionaryAutocomplete(interaction, store)
+					: voiceAutocomplete(interaction);
+			await respond.catch((error) => console.error("autocomplete failed:", error));
 			return;
 		}
 		if (!interaction.isChatInputCommand() || !interaction.inCachedGuild()) return;

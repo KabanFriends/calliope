@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Calliope is a self-hosted Japanese text-to-speech bot for Discord. It joins a voice channel, reads aloud messages from a linked text channel, and announces members joining and leaving. Users pick a voice provider (AquesTalk1, "ゆっくりボイス", or VOICEVOX) and tune speed, pitch, speaker, etc. Each server has its own dictionary (with user-reorderable word priority), interface language, and reading settings (e.g. whether to read the username before the message).
 
-**Status: early implementation.** Done so far: the Mecari shim and its binding, the TS scaffold, config, the message normalizer, the dictionary, the `AccentPhrase` builder, both engines' bindings and renderers, the speech workers (`src/speech/`), storage, and the bot with `/join`, `/leave`, `/skip` and `/setvoice`. Not yet: voice parameter, server settings and dictionary commands, and the Dockerfile. Update this file when reality diverges.
+**Status: early implementation.** Done so far: the Mecari shim and its binding, the TS scaffold, config, the message normalizer, the dictionary, the `AccentPhrase` builder, both engines' bindings and renderers, the speech workers (`src/speech/`), storage, and the bot with every command below. Not yet: the Dockerfile and compose files. Update this file when reality diverges.
 
 ## Fixed constraints
 
@@ -66,6 +66,9 @@ Pure-TS tests (text normalization, dictionary matching, kana rendering) must run
 - **Don't read a message at all**: start it with `;`. Such messages are never queued.
 - **Skip**: run `/skip`, send a message that is exactly `s`, or react with ⏩ (fast forward) to the message currently being read. All three do the same thing: they stop the current message **and drop every queued message**.
 - **`/setvoice voice:`**: sets the caller's own voice (global across servers). The option autocompletes from every installed voice (label 「ずんだもん（ノーマル）」, value `voicevox:3` / `aquestalk:f1`); search ignores width, case and kana type, the current voice is marked ✅ and listed first when nothing is typed. Settings of the same provider (speed, pitch, …) carry over; switching provider resets them. The reply is ephemeral.
+- **`/voicesettings [speed] [pitch] [intonation] [volume]`**: shows or changes the caller's own voice parameters (ephemeral). Values are integers in display units (percent; pitch in hundredths, −15〜15). Each provider supports its own subset and range, declared once in `src/speech/voice-params.ts`; AquesTalk1 has speed only (50–300), VOICEVOX all four (speed 50–200). An unsupported or out-of-range value changes nothing.
+- **`/settings [language] [read_username] [announce] [max_length]`**: server settings, limited by default to members with Manage Server (`setDefaultMemberPermissions`; admins can change that in Discord's integration settings). Viewing is ephemeral, a change is posted publicly and in the newly chosen language.
+- **`/dict add|remove|move|list`**: the server dictionary, open to everyone. `add` registers or re-reads a word (reading in hiragana or katakana), `move` sets its 1-based priority (1 wins overlaps), `remove` and `move` autocomplete existing words, `list` shows 20 per page in priority order (ephemeral). Changes are posted publicly. At most 1000 entries per server.
 - On connecting, the bot says 「接続しました」 in its own voice (ずんだもん ノーマル, or AquesTalk1 f1 without VOICEVOX).
 - `;`, `s` and the ⏩ reaction get **no response** from the bot. They act silently. `/skip` must still answer its interaction, because Discord shows "This interaction failed" otherwise.
 

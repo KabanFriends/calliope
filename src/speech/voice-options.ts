@@ -1,4 +1,5 @@
 import { toHiragana } from "../pronunciation/mora.ts";
+import { AQUESTALK_PRESET_NAMES } from "../providers/aquestalk/library.ts";
 import { defaultVoice, type Voice, type VoiceOption } from "./voice.ts";
 
 /** Stable identifier used as a slash-command choice value: `aquestalk:f1`, `voicevox:3`. */
@@ -6,10 +7,10 @@ export function voiceKey(option: VoiceOption | Voice): string {
 	return option.provider === "aquestalk" ? `aquestalk:${option.preset}` : `voicevox:${option.styleId}`;
 }
 
-/** Display name; the SDK does not name AquesTalk1's presets, so they go by their codes. */
+/** Display name, e.g. 「ずんだもん（ノーマル）」 or 「ゆっくり（女声1）」. Search also matches the key, so `f1` still finds it. */
 export function voiceLabel(option: VoiceOption): string {
 	return option.provider === "aquestalk"
-		? `ゆっくり (AquesTalk1 ${option.preset})`
+		? `ゆっくり（${AQUESTALK_PRESET_NAMES[option.preset]}）`
 		: `${option.speaker}（${option.style}）`;
 }
 

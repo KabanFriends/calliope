@@ -18,11 +18,16 @@ describe("voice options", () => {
 		expect(findVoiceOption(options, "ずんだもん")).toBeUndefined();
 	});
 
+	test("AquesTalk1 presets go by AQUEST's names", () => {
+		expect(options.slice(0, 2).map(voiceLabel)).toEqual(["ゆっくり（女声1）", "ゆっくり（男声1）"]);
+	});
+
 	test("search ignores kana type, width and case", () => {
 		expect(searchVoices(options, "ズンダ", 25).map(voiceKey)).toEqual(["voicevox:3", "voicevox:1"]);
 		expect(searchVoices(options, "ノーマル", 25)).toHaveLength(2);
 		expect(searchVoices(options, "ＡＱＵＥＳ", 25)).toHaveLength(2);
 		expect(searchVoices(options, "ゆっくり m1", 25).map(voiceKey)).toEqual(["aquestalk:m1"]);
+		expect(searchVoices(options, "男声", 25).map(voiceKey)).toEqual(["aquestalk:m1"]);
 		expect(searchVoices(options, "", 3)).toHaveLength(3);
 	});
 

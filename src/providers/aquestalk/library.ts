@@ -13,6 +13,22 @@ export type AquesTalkVersion = (typeof AQUESTALK_VERSIONS)[number];
 export const AQUESTALK_PRESETS = ["f1", "f2", "f3", "m1", "m2", "r1", "jgr", "imd1", "dvd"] as const;
 export type AquesTalkPreset = (typeof AQUESTALK_PRESETS)[number];
 
+/**
+ * Display names, as AQUEST's online demo (a-quest.com/demo) labels them. The demo names only the first six; it lists
+ * jgr, imd1 and dvd by code alone, so they keep their codes.
+ */
+export const AQUESTALK_PRESET_NAMES: Record<AquesTalkPreset, string> = {
+	f1: "女声1",
+	f2: "女声2",
+	f3: "女声3",
+	m1: "男声1",
+	m2: "男声2",
+	r1: "ロボット1",
+	jgr: "JGR",
+	imd1: "IMD1",
+	dvd: "DVD",
+};
+
 /** The presets present under `lib64Dir`, in `AQUESTALK_PRESETS` order. */
 export function installedPresets(lib64Dir: string): AquesTalkPreset[] {
 	return AQUESTALK_PRESETS.filter((preset) => existsSync(`${lib64Dir}/${preset}/libAquesTalk.so`));

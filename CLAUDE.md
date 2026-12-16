@@ -37,7 +37,7 @@ bun install
 bun run dev                          # bun --watch src/index.ts
 bun test                             # all TS tests
 bun test src/text/dictionary.test.ts # single file
-bun test -t "longest match"          # tests matching a name pattern
+bun test -t "priority"               # tests matching a name pattern
 bun run typecheck                    # tsc --noEmit (Bun does not type-check)
 bun run lint                         # biome check .
 bun run lint:fix                     # biome check --write .
@@ -81,7 +81,7 @@ Every utterance, whether a chat message or a join/leave announcement, goes throu
    - empty content: first attachment's MIME → `<画像>` / `<動画>` / `<音声>`, otherwise `<添付ファイル>`; no attachments → `<添付データ>`.
 
    Two deliberate fixes over the reference: format timestamps with `Intl` in `Asia/Tokyo` instead of shifting the `Date` by +9 h (that only works on a UTC host), and compute `R` from the real timestamp (the reference measured it from the shifted date, so it was off by 9 hours). Take mention lookups as a plain resolver argument rather than a discord.js `Message`, so the normalizer stays unit-testable. Then enforce a length cap and prepend the username if the server setting is on.
-3. **Dictionary split** (pure TS): match server dictionary entries against the text. Overlapping matches are resolved by the user-defined priority order, which is why reordering exists. Matched spans keep the dictionary's reading. Unmatched spans go to Mecari. Mecari's lexicon is a compiled model, so user words cannot be injected into it.
+3. **Dictionary** (pure TS, `src/text/dictionary.ts`): Mecari's lexicon is a compiled model, so user words cannot be injected into it. Instead, matched surfaces are **replaced inline with their reading in katakana** before Mecari runs. Mecari reads katakana literally and still predicts the accent and the following particles in context (hiragana gets segmented into odd words, so readings are stored as katakana). Overlaps are resolved by the user-defined list order, not by length, which is why reordering exists. Each entry claims its occurrences in turn, skipping spans that an earlier entry already claimed. Matching runs on NFKC text, case-insensitive for ASCII.
 4. **Analyze** (Mecari via FFI): produces accent phrases. Our internal representation is a provider-neutral `AccentPhrase[]` (moras, accent nucleus position, pause and question boundaries), not a provider's kana notation.
 5. **Render + synthesize** (provider worker): each provider converts `AccentPhrase[]` to its own input format (AquesTalk 音声記号列; VOICEVOX's AquesTalk-like kana → AudioQuery), applies the user's voice settings, and returns PCM.
 6. **Play**: a per-guild queue plays clips strictly in message order. Synthesis may run ahead of playback, but must not reorder it. Each message is synthesized **sentence by sentence** (required by VOICEVOX's kana rules and AquesTalk1's length limits, and it starts playback sooner on CPU). It is played as **one continuous audio resource**, a stream the worker appends sentence PCM to in order, so there are no player restarts between sentences. The pause between sentences is the engines' own edge silence (VOICEVOX `prePhonemeLength`/`postPhonemeLength`), tuned in the audio query rather than by trimming PCM.

@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Calliope is a self-hosted Japanese text-to-speech bot for Discord. It joins a voice channel, reads aloud messages from a linked text channel, and announces members joining and leaving. Users pick a voice provider (AquesTalk1, "ゆっくりボイス", or VOICEVOX) and tune speed, pitch, speaker, etc. Each server has its own dictionary (with user-reorderable word priority), interface language, and reading settings (e.g. whether to read the username before the message).
 
-**Status: early implementation.** Done so far: the Mecari shim and its binding, the TS scaffold, the message normalizer, the `AccentPhrase` builder, and both engines' bindings and notation renderers. Not yet: workers, storage, the Discord bot itself, and the Dockerfile. Update this file when reality diverges.
+**Status: early implementation.** Done so far: the Mecari shim and its binding, the TS scaffold, config, the message normalizer, the dictionary, the `AccentPhrase` builder, both engines' bindings and renderers, and the speech workers (`src/speech/`). Not yet: storage, the Discord bot itself, and the Dockerfile. Update this file when reality diverges.
 
 ## Fixed constraints
 
@@ -25,7 +25,7 @@ Calliope is a self-hosted Japanese text-to-speech bot for Discord. It joins a vo
 | Native interop | `bun:ffi` against C ABIs, called only from Worker threads |
 | Pronunciation | Mecari (C++20, Bazel, clang-only) wrapped by our own C ABI shim, using the `mecari_prons_pitch.bin` model (pronunciation, e.g. は→わ, plus accent phrases) |
 | Voice providers | AquesTalk1 Linux 2.0 (`AquesTalk_Synthe_Utf8`) and VOICEVOX CORE 0.17 C API, both loaded via `bun:ffi` without extra glue |
-| Audio | Resample/encode with ffmpeg via @discordjs/voice (AquesTalk1 returns an in-memory WAV, 8 kHz/16-bit mono; VOICEVOX returns 24 kHz mono) |
+| Audio | No ffmpeg. The worker upsamples each sentence (AquesTalk1 8 kHz, VOICEVOX 24 kHz, both 16-bit mono WAV) by an integer factor to 48 kHz stereo with a polyphase windowed-sinc filter (`src/audio/pcm.ts`), and it is played as `StreamType.Raw`, so only Opus encoding (@discordjs/opus) remains. This avoids spawning an ffmpeg process per message. |
 | Storage | SQLite (`bun:sqlite`) + Drizzle ORM, migrations via drizzle-kit |
 | Lint/format | Biome |
 | Tests | `bun test` (TS), `bazel test` (native shim) |
@@ -51,6 +51,7 @@ DISCORD_TOKEN=… bun scripts/voice-spike.ts  # join the VC you're in, speak an 
 bun scripts/voicevox-bench.ts [cpu|gpu] [threads] [vvm] [style]  # VOICEVOX timing (GPU needs the env vars below)
 bun scripts/notation-check.ts [file]  # text → Mecari → both renderers → both real engines; reports rejected input
 bun scripts/probe-moras.ts           # regenerate src/providers/*/moras.generated.ts from the engines
+bun scripts/speech-smoke.ts [text]   # real workers end to end: timings, abort, writes native/out/speech-*.wav
 
 docker compose up --build            # the supported way to run the full bot
 ```
@@ -114,7 +115,7 @@ Target VOICEVOX CORE 0.17.x (C API, header `voicevox_core.h`). Get it with the o
 - **By-value option structs**: several functions take small structs by value, which `bun:ffi` cannot express. All of them are ≤ 8 bytes of integers, so under the x86-64 SysV ABI each travels in one register and is passed as a scalar: `VoicevoxLoadOnnxruntimeOptions` → the filename pointer, `VoicevoxInitializeOptions` → `u64` (`acceleration_mode | cpu_num_threads << 32`), `VoicevoxLoadVoiceModelOptions` → `i32`, `VoicevoxSynthesisOptions`/`TtsOptions` → `bool`. Re-check this if CORE adds fields to these structs. Working bindings are in `scripts/voicevox-bench.ts`.
 - **Kana notation (verified against 0.17.1, stricter than AquesTalk's)**: katakana only. **Every** accent phrase needs exactly one `'`, and a flat (平板) phrase puts it after the last mora. `ー` is rejected, so spell out the vowel (キョー → キョオ). The only separators are `/` (no pause) and `、` (pause). There is no `。`, no trailing separator, and `？` is allowed only at the very end, so send **one sentence per call**. `_` before a mora marks it unvoiced.
 - **Kana path**: `voicevox_synthesizer_create_audio_query_from_kana` → adjust speed/pitch/intonation/volume fields in the AudioQuery JSON → `voicevox_synthesizer_synthesis`. Free returned strings and WAVs with `voicevox_string_free` / `voicevox_bytes_free`. `voicevox_synthesizer_new` takes an `OpenJtalkRc`, so ship the dictionary even though we never use its text analysis.
-- **Keep `outputSamplingRate` at 24000.** Other values already trigger a validation warning that is slated to become an error. Resample with ffmpeg instead.
+- **Keep `outputSamplingRate` at 24000.** Other values already trigger a validation warning that is slated to become an error. The worker upsamples it instead.
 - **One synthesis at a time per voice model.** CORE holds a mutex per loaded model, so concurrent requests for the same model serialize. Use `cpu_num_threads` in `VoicevoxInitializeOptions` (0 = auto) for per-call parallelism.
 - **Measured performance** (`bun scripts/voicevox-bench.ts`, model 0.vvm, style 3, after warmup). Model load takes ~0.8 s, audio query ~1–3 ms.
 
@@ -145,4 +146,4 @@ Paths to native libraries and models, the bot token, and the DB path come from e
 
 ### Container
 
-Multi-stage Dockerfile: the builder stage is Mecari's CI image (as in `native/build.sh`) and compiles the shim. The Bun runtime stage must be Debian trixie or newer (the shim needs glibc ≥ 2.38, so bookworm is too old, and Alpine/musl is out). It adds ffmpeg, the four files from `native/out/`, and the decompressed Mecari model. `vendor/aqtk1_lnx/lib64` is bind-mounted read-only, and VOICEVOX CORE, its ONNX Runtime, and its models are mounted the same way. AquesTalk1 depends only on libc.
+Multi-stage Dockerfile: the builder stage is Mecari's CI image (as in `native/build.sh`) and compiles the shim. The Bun runtime stage must be Debian trixie or newer (the shim needs glibc ≥ 2.38, so bookworm is too old, and Alpine/musl is out). It adds the four files from `native/out/`, and the decompressed Mecari model. `vendor/aqtk1_lnx/lib64` is bind-mounted read-only, and VOICEVOX CORE, its ONNX Runtime, and its models are mounted the same way. AquesTalk1 depends only on libc.

@@ -102,10 +102,10 @@ const texts = {
 synthesize(texts.short);
 for (const [name, kana] of Object.entries(texts)) {
 	const runs = Array.from({ length: 5 }, () => synthesize(kana));
-	const med = (xs: number[]) => xs.sort((a, b) => a - b)[Math.floor(xs.length / 2)];
+	const med = (xs: number[]) => xs.sort((a, b) => a - b)[Math.floor(xs.length / 2)] ?? Number.NaN;
 	const tSynth = med(runs.map((r) => r.tSynth));
 	const tQuery = med(runs.map((r) => r.tQuery));
-	const { audioSec } = runs[0];
+	const audioSec = runs[0]?.audioSec ?? Number.NaN;
 	console.log(
 		`${name.padEnd(6)} audio ${audioSec.toFixed(2)} s | query ${tQuery.toFixed(1)} ms | synth ${tSynth.toFixed(0)} ms | RTF ${(tSynth / 1000 / audioSec).toFixed(3)}`,
 	);

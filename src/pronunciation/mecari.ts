@@ -1,30 +1,34 @@
-import { CString, dlopen, FFIType, type Pointer, ptr, read } from "bun:ffi";
+import { dlopen, FFIType } from "bun:ffi";
+import { z } from "zod";
+import { cstr, OutPointer, pointer, takeString } from "../native/ffi.ts";
 
-export type MecariAccent = {
-	readonly phraseStart: boolean;
+const accentSchema = z.object({
+	phraseStart: z.boolean(),
 	/** 1-based mora within this part after which pitch falls; 0 for none. */
-	readonly downPitch: number;
-};
+	downPitch: z.number().int().nonnegative(),
+});
 
-export type MecariPart = {
+const partSchema = z.object({
 	/** Hiragana pronunciation, or a special marker: "∅", "*", "sil-s" | "sil-m" | "sil-l". */
-	readonly pron: string;
-	readonly accent: MecariAccent | null;
-};
+	pron: z.string(),
+	accent: accentSchema.nullable(),
+});
 
-export type MecariToken = {
-	readonly surface: string;
-	readonly parts: readonly MecariPart[];
-};
+const tokenSchema = z.object({
+	surface: z.string(),
+	parts: z.array(partSchema),
+});
+
+const analysisSchema = z.union([z.object({ tokens: z.array(tokenSchema) }), z.object({ error: z.string() })]);
+
+export type MecariAccent = z.infer<typeof accentSchema>;
+export type MecariPart = z.infer<typeof partSchema>;
+export type MecariToken = z.infer<typeof tokenSchema>;
 
 export type Mecari = {
 	analyze(text: string): MecariToken[];
 	close(): void;
 };
-
-function cstr(s: string): Buffer {
-	return Buffer.from(`${s}\0`, "utf8");
-}
 
 export function openMecari(libraryPath: string, modelPath: string): Mecari {
 	const { symbols: lib, close: unload } = dlopen(libraryPath, {
@@ -33,20 +37,12 @@ export function openMecari(libraryPath: string, modelPath: string): Mecari {
 		calliope_mecari_analyze: { args: [FFIType.ptr, FFIType.ptr], returns: FFIType.ptr },
 		calliope_mecari_free_string: { args: [FFIType.ptr], returns: FFIType.void },
 	});
+	const free = lib.calliope_mecari_free_string;
 
-	const takeString = (p: Pointer): string => {
-		try {
-			return new CString(p).toString();
-		} finally {
-			lib.calliope_mecari_free_string(p);
-		}
-	};
-
-	const errorOut = new BigUint64Array(1);
-	const handle = lib.calliope_mecari_open(cstr(modelPath), ptr(errorOut));
+	const error = new OutPointer();
+	const handle = pointer(lib.calliope_mecari_open(cstr(modelPath), error.ptr));
 	if (handle === null) {
-		const errorPtr = read.ptr(ptr(errorOut)) as Pointer | 0;
-		const message = errorPtr ? takeString(errorPtr) : "unknown error";
+		const message = error.value ? takeString(error.value, free) : "unknown error";
 		unload();
 		throw new Error(`Failed to open Mecari model: ${message}`);
 	}
@@ -55,9 +51,11 @@ export function openMecari(libraryPath: string, modelPath: string): Mecari {
 	return {
 		analyze(text) {
 			if (!open) throw new Error("Mecari is closed");
-			const out = lib.calliope_mecari_analyze(handle, cstr(text));
+			const out = pointer(lib.calliope_mecari_analyze(handle, cstr(text)));
 			if (out === null) throw new Error("calliope_mecari_analyze returned NULL");
-			return parseAnalysis(takeString(out));
+			const result = analysisSchema.parse(JSON.parse(takeString(out, free)));
+			if ("error" in result) throw new Error(`Mecari analysis failed: ${result.error}`);
+			return result.tokens;
 		},
 		close() {
 			if (!open) return;
@@ -66,29 +64,4 @@ export function openMecari(libraryPath: string, modelPath: string): Mecari {
 			unload();
 		},
 	};
-}
-
-function parseAnalysis(json: string): MecariToken[] {
-	const value: unknown = JSON.parse(json);
-	if (isRecord(value) && typeof value.error === "string") {
-		throw new Error(`Mecari analysis failed: ${value.error}`);
-	}
-	if (!isRecord(value) || !Array.isArray(value.tokens) || !value.tokens.every(isToken)) {
-		throw new Error(`Unexpected Mecari output: ${json.slice(0, 200)}`);
-	}
-	return value.tokens;
-}
-
-function isRecord(v: unknown): v is Record<string, unknown> {
-	return typeof v === "object" && v !== null;
-}
-
-function isToken(v: unknown): v is MecariToken {
-	return isRecord(v) && typeof v.surface === "string" && Array.isArray(v.parts) && v.parts.every(isPart);
-}
-
-function isPart(v: unknown): v is MecariPart {
-	if (!isRecord(v) || typeof v.pron !== "string") return false;
-	const a = v.accent;
-	return a === null || (isRecord(a) && typeof a.phraseStart === "boolean" && typeof a.downPitch === "number");
 }

@@ -1,0 +1,7 @@
+{
+	"$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+	"files": { "includes": ["src/**", "scripts/**", "*.json", "!**/drizzle"] },
+	"formatter": { "indentStyle": "tab", "lineWidth": 120 },
+	"linter": { "rules": { "preset": "recommended" } },
+	"assist": { "actions": { "source": { "organizeImports": "on" } } }
+}

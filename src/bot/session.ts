@@ -49,10 +49,10 @@ export class GuildSession {
 					entersState(connection, VoiceConnectionStatus.Connecting, 5_000),
 				]);
 			} catch {
-				this.destroy();
+				this.destroy("voice connection lost");
 			}
 		});
-		connection.on(VoiceConnectionStatus.Destroyed, () => this.destroy());
+		connection.on(VoiceConnectionStatus.Destroyed, () => this.destroy("voice connection destroyed"));
 	}
 
 	/** The message currently being read, if any. */
@@ -75,9 +75,11 @@ export class GuildSession {
 		this.#player.stop(true);
 	}
 
-	destroy() {
+	/** `reason` is logged, so an unexpected leave can be traced. */
+	destroy(reason: string) {
 		if (this.#destroyed) return;
 		this.#destroyed = true;
+		console.log(`[${this.guildId}] left ${this.voiceChannelId}: ${reason}`);
 		this.skipAll();
 		this.#player.removeAllListeners();
 		if (this.connection.state.status !== VoiceConnectionStatus.Destroyed) this.connection.destroy();

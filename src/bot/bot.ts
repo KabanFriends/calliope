@@ -96,7 +96,7 @@ export async function startBot(config: Config, store: Store, speech: Speech): Pr
 			return;
 		}
 		await interaction.deferReply();
-		sessions.get(interaction.guildId)?.destroy();
+		sessions.get(interaction.guildId)?.destroy("rejoining via /join");
 		const connection = joinVoiceChannel({
 			channelId: voice.id,
 			guildId: interaction.guildId,
@@ -136,7 +136,7 @@ export async function startBot(config: Config, store: Store, speech: Speech): Pr
 			case "disconnect":
 				if (!session)
 					return void (await interaction.reply({ content: tr.errors.notConnected, flags: MessageFlags.Ephemeral }));
-				session.destroy();
+				session.destroy(`/${interaction.commandName} by ${interaction.user.id}`);
 				return void (await interaction.reply({ embeds: [embed(tr.leave.title)] }));
 			case "setvoice": {
 				const option = findVoiceOption(speech.voices, interaction.options.getString("voice", true));
@@ -197,7 +197,7 @@ export async function startBot(config: Config, store: Store, speech: Speech): Pr
 		const session = sessions.get(after.guild.id);
 		if (!session) return;
 		if (after.id === client.user?.id) {
-			if (!after.channelId) session.destroy();
+			if (!after.channelId) session.destroy("bot was disconnected from the channel");
 			else session.voiceChannelId = after.channelId;
 			return;
 		}
@@ -212,7 +212,7 @@ export async function startBot(config: Config, store: Store, speech: Speech): Pr
 		const channel = left ? before.channel : null;
 		if (left && channel?.members.every((m) => m.user.bot)) {
 			// Everyone left: stop instead of idling in an empty channel.
-			session.destroy();
+			session.destroy("no humans left in the channel");
 			const text = after.guild.channels.cache.get(session.textChannelId);
 			if (text?.isTextBased()) text.send({ embeds: [embed(tr.leave.title)] }).catch(() => {});
 			return;
@@ -274,7 +274,7 @@ export async function startBot(config: Config, store: Store, speech: Speech): Pr
 
 	await client.login(config.discordToken);
 	return async () => {
-		for (const session of sessions.values()) session.destroy();
+		for (const session of sessions.values()) session.destroy("bot shutting down");
 		await client.destroy();
 	};
 }

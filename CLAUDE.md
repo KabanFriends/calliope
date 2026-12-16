@@ -165,3 +165,7 @@ The voice engines are never in the image. The host mounts them read-only at `/op
 `compose.yaml` takes `DISCORD_TOKEN` from `.env` or the shell (so it never has to be written to disk), and `docker compose logs` needs it set too (use `docker logs` otherwise). `compose.gpu.yaml` adds the NVIDIA device and VOICEVOX's CUDA libraries from `vendor/voicevox_core_cuda/`. `.github/workflows/image.yml` type-checks, lints and tests, then pushes `ghcr.io/kabanfriends/calliope` (`master`/`sha-*` on push, semver and `latest` on `v*` tags).
 
 Deployment details for any particular host do not belong in this public repository.
+
+### License
+
+Calliope's own code is MIT (`LICENSE`, `package.json`). It stays permissive on purpose: it loads the proprietary AquesTalk1 library at run time, which a GPL/AGPL license would make awkward. `README.md` tells users that the voice engines keep their own terms.

@@ -67,7 +67,7 @@ RUN apt-get update \
 	&& rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=deps /app/node_modules node_modules
-COPY package.json tsconfig.json ./
+COPY package.json tsconfig.json LICENSE ./
 COPY drizzle drizzle
 COPY src src
 # The shim finds libc++ and friends through RUNPATH=$ORIGIN, so the four files stay together.

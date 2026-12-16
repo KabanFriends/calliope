@@ -61,8 +61,7 @@ Pure-TS tests (text normalization, dictionary matching, kana rendering) must run
 - **`/leave`** (alias **`/disconnect`**): anyone may run it; the bot leaves the voice channel.
 - Join and leave confirmations are **embeds** and **not ephemeral** (everyone in the channel sees them).
 - **Don't read a message at all**: start it with `;`. Such messages are never queued.
-- **`/skip`**: stop the message currently being read and move on to the next queued one.
-- **Clear everything**: send a message that is exactly `s`, or react with ⏩ (fast forward) to the message currently being read. Either one stops the current message **and drops every queued message**.
+- **Skip**: run `/skip`, send a message that is exactly `s`, or react with ⏩ (fast forward) to the message currently being read. All three do the same thing: they stop the current message **and drop every queued message**.
 - `;`, `s` and the ⏩ reaction get **no response** from the bot. They act silently. `/skip` must still answer its interaction, because Discord shows "This interaction failed" otherwise.
 
 ## Architecture
